@@ -371,14 +371,16 @@ function battleCtx(){
  const a=s.party?.find(u=>u.id===selected), b=a&&skill>=0?ability(a,skill):null, targets=b?valid(s,a,skill):[];
  return {a,b,targets,t:targets.find(u=>u.id===target)};
 }
+const clueFlags=()=>{const won=Object.keys(boy.ends||{}).length>0;return {forest:!!boy.clue.forest||won,tower:!!boy.clue.tower||won};};
 function sceneView(){
- if(['rest','event','shop'].includes(s.screen))return {region:Math.min(s.step,3),set:s.screen==='rest'?'camp':s.screen,setId:s.screen==='event'?s.event:null,heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp})),foes:[]};
+ if(['rest','event','shop'].includes(s.screen))return {clues:{},region:Math.min(s.step,3),set:s.screen==='rest'?'camp':s.screen,setId:s.screen==='event'?s.event:null,heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp})),foes:[]};
  if(s.screen==='roster')return {region:0,roster:true,heroes:s.pick.map(id=>({id,row:C[id][2],hp:1,selected:false})),foes:[]};
  const {a,targets}=battleCtx(),inBattle=s.screen==='battle'||s.screen==='loss';
  const threats={};
  if(s.screen==='battle')for(const e of alive(s.enemies)){const i=e.intent;if(i&&!i.cancel&&!(!i.big&&e.st.trap)){threats[i.target]=i.big?'big':threats[i.target]||'norm';}}
  return {region:Math.min(s.step,3),
   heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp,selected:u===a&&skill<0||u===a&&!targets.length,chosen:u.id===target,valid:targets.includes(u),threat:threats[u.id],frozen:false})),
+  clues:clueFlags(),keyLit:(boy.parts.Warrior||0)>=1,
   playing,foes:inBattle?s.enemies.map(e=>({aim:s.screen==='battle'&&e.intent&&!e.intent.cancel&&!(!e.intent.big&&e.st.trap)?'h:'+e.intent.target:null,id:e.id,row:e.row,hp:e.hp,heavy:e.intent?.big&&!e.intent.cancel,cancelled:e.intent?.big&&e.intent.cancel,chosen:e.id===target,valid:targets.includes(e),frozen:!!e.st.frozen})):[]};
 }
 function plates(){
@@ -576,7 +578,8 @@ Scene3D.init($('#stage'),placePlates);Scene3D.setSpeed(fast?2.6:1);Scene3D.setCa
 $('#stage').addEventListener('click',event=>{
  if(event.target.closest('button')||locked||playing)return;
  if(s.screen!=='battle')return;
- const key=Scene3D.pick(event.clientX,event.clientY);if(!key)return;
+ const key=Scene3D.pick(event.clientX,event.clientY);
+ if(!key){const c=Scene3D.pickClue(event.clientX,event.clientY);if(c&&HIKAYE.clues[c]&&!document.querySelector('.say'))say('c:'+c,HIKAYE.clues[c],'İZ');return;}
  const id=key.slice(2),u=find(s,id);
  if(s.screen==='battle'&&u&&u.hp&&(skill<0?s.party.includes(u):valid(s,s.party.find(x=>x.id===selected),skill).includes(u)))handle('unit',id);
 });

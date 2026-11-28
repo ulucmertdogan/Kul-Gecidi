@@ -81,6 +81,7 @@ const HIKAYE={
   given:'Anısını seslere verdi. Kapısını buldu; o günü bulamadı.',
   titleBreak:'Geçit açıldı',titleFree:'Sesler eve döndü'
  },
+ clues:{forest:'Aynı kül işareti… bu ormandaki her kapıda.',tower:'Yanık bir el izi. Avucun ortasında aynı kül işareti var.'},
  openDone:'Bu boyu artık doğru anlatıyorum. Dinle: dört yiğit Kül Geçidi’ne vardı.'
 };
 function boyNew(){return {v:1,clue:{},parts:{},pieces:{},given:{},ends:{}};}
