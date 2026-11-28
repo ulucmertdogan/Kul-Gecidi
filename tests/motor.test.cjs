@@ -171,13 +171,13 @@ console.log('Oynatma katmanı: motor sonuçları birebir aynı, '+ev.length+' ol
 for(const id of ['rules','hikaye','three','scene','ui'])assert(html.includes('<script id="'+id+'">'),id);
 assert(html.includes('rel="apple-touch-icon"')&&html.includes('rel="icon"'));
 assert(!/<script[^>]+src=|<link[^>]+stylesheet|https?:\/\/(?!github\.com\/mrdoob)[^"' ]+\.(js|css|png|woff)/.test(html),'dış bağımlılık yok');
-assert(html.length<4*1024*1024,'tek dosya 4 MB altında');
+assert(html.length<5*1024*1024,'tek dosya 5 MB altında');
 for(const t of ['Devam et','Yeni sefer','Ayarlar','Nasıl oynanır','Hareketi azalt','Hızlı animasyon','ÖLÜMCÜL'])assert(ui.includes(t),t);
 assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js authors'),'three.js MIT lisans metni oyunda olmalı');
 {const c2=vm.createContext({});vm.runInContext(rules+';globalThis.R=roster(Object.keys(C));',c2);for(const u of c2.R)assert(!/^(Warrior|Paladin|Druid|Hunter|Warlock|Mage|Shaman|Rogue)$/.test(u.name),'görünen ad Türkçe olmalı: '+u.name);}
 // Hikâye: metinler kısa, ozan her izi bir kez açar, kahraman parçaları bir kez gelir, motora dokunmaz.
 {
- const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText,addPiece,pieceCount,finishBoy,finalVoices};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
+ const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.VG=VOICE_GROUPS;globalThis.VK=voiceKey;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText,addPiece,pieceCount,finishBoy,finalVoices};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
  const H=c3.H,F=c3.F,lines=[];
  const walk=x=>typeof x==='string'?lines.push(x):x&&Object.values(x).forEach(walk);walk(H);
  for(const l of lines){const n=(l.match(/[.!?](?=\s|”|$)/g)||[]).length;assert(n<=2,'en fazla iki cümle: '+l);}
@@ -200,6 +200,9 @@ assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js author
  assert.equal(F.finishBoy(b,'free','Mage','x').length,1,'epilog bir kez');
  assert.equal(F.finalVoices(['Druid','Mage'])[0][0],null);assert.equal(F.finalVoices(['Warlock','Hunter','Mage']).length,2);
  for(const id of Object.keys(c3.CC))assert(H.final.last[id],'son replik: '+id);
+ // Ozanın her sözünün bir ses anahtarı var ve anahtarlar ses gruplarında.
+ {const keys=[].concat(...Object.values(c3.VG));const oz=[...Object.values(H.ozan.open),H.openDone,...Object.values(H.ozan.act),...Object.values(H.ozan.fix),H.ozan.again,H.final.silence,H.final.endBreak,...H.final.epilog,...Object.keys(c3.CC).map(id=>H.final.endFree.replace('{ad}',c3.CC[id][0]))];
+  for(const x of oz){const k=c3.VK(x);assert(k&&keys.includes(k),'ses anahtarı: '+x);}assert.equal(new Set(keys).size,oz.length);}
 }
 console.log('Lisans metni mevcut; kahramanların görünen adları Türkçe unvanlar.');
 console.log('Tek dosya: '+(html.length/1024).toFixed(0)+' KB, dış bağlantı yok, menü ve ayar metinleri mevcut.');

@@ -101,6 +101,14 @@ function heroBeats(b,ids,act){
  return out;
 }
 function heroLore(b,id){const h=HIKAYE.heroes[id];return {debt:b.given[id]?HIKAYE.final.given:h.debt,parts:h.parts.filter(Boolean).slice(0,b.parts[id]||0),total:h.parts.filter(Boolean).length};}
+// Ozan seslendirmesi: metin → ses anahtarı (src/ses/<anahtar>.mp3).
+const VOICE_GROUPS={g1:['open_none','open_forest','open_tower','open_bell','open_done','act2','act3'],g2:['fix_forest','fix_tower','fix_bell','again','silence','end_break','epilog1','epilog2'],g3:['free_Warrior','free_Hunter','free_Warlock','free_Mage','free_Shaman','free_Paladin','free_Druid','free_Rogue']};
+function voiceKey(text){
+ const o=HIKAYE.ozan,f=HIKAYE.final,m={open_none:o.open.none,open_forest:o.open.forest,open_tower:o.open.tower,open_bell:o.open.bell,open_done:HIKAYE.openDone,act2:o.act[2],act3:o.act[3],fix_forest:o.fix.forest,fix_tower:o.fix.tower,fix_bell:o.fix.bell,again:o.again,silence:f.silence,end_break:f.endBreak,epilog1:f.epilog[0],epilog2:f.epilog[1]};
+ for(const k in m)if(m[k]===text)return k;
+ for(const id in HIKAYE.heroes)if(f.endFree.replace('{ad}',C[id][0])===text)return 'free_'+id;
+ return null;
+}
 const PIECES=['chime','tower','bell'];
 function pieceCount(b){return PIECES.filter(k=>b.pieces[k]).length;}
 // Parça ekler; yeni ise true döner.

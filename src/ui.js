@@ -6,7 +6,7 @@ try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(old&&['battle','rewar
 const $=q=>document.querySelector(q);
 function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
-const CFG='kul-gecidi-ayar';const cfg=Object.assign({music:true,sound:true,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
+const CFG='kul-gecidi-ayar';const cfg=Object.assign({voice:true,music:true,sound:true,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
 let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true,gongOn=false,splash=true;
 const saveCfg=()=>save(CFG,cfg);
 // v2: ses ve müzik varsayılan açık; eski kayıtlarda bir kez açılır, sonra oyuncunun tercihi korunur.
@@ -25,15 +25,33 @@ function ozan(text,label='OZAN'){
   el.innerHTML='<div class="embers" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><div class="ozan-in"><small>'+label+'</small><p></p><span class="tap">Devam etmek için dokun</span></div>';
   document.body.append(el);const p=el.querySelector('p');
   const still=cfg.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let i=still?text.length:0,timer=0;
+  let i=still?text.length:0,timer=0,shown=i,rate=fast?90:32,last=performance.now();
   const draw=()=>{p.textContent=text.slice(0,i);el.classList.toggle('full',i>=text.length);};
   draw();requestAnimationFrame(()=>el.classList.add('show'));
-  const t0=performance.now(),cps=fast?90:32;
-  if(i<text.length)timer=setInterval(()=>{i=Math.min(text.length,Math.floor((performance.now()-t0)/1000*cps));if(i>=text.length)clearInterval(timer);draw();},30);
+  // Ses varsa yazı sesin hızına uyar.
+  VOICE.play(voiceKey(text)).then(d=>{if(d&&!still&&i<text.length)rate=Math.max(8,(text.length-shown)/(d*.94));});
+  if(i<text.length)timer=setInterval(()=>{const n=performance.now();shown+=(n-last)/1000*rate;last=n;i=Math.min(text.length,Math.floor(shown));if(i>=text.length)clearInterval(timer);draw();},30);
   el.addEventListener('click',e=>{e.stopPropagation();if(i<text.length){i=text.length;clearInterval(timer);draw();return;}
-   clearInterval(timer);el.classList.remove('show');tone('click');setTimeout(()=>{el.remove();ozanOpen=false;done();},still?0:260);});
+   clearInterval(timer);VOICE.stop();el.classList.remove('show');tone('click');setTimeout(()=>{el.remove();ozanOpen=false;done();},still?0:260);});
  });
 }
+// Ozanın sesi: KG_VOICE içindeki mp3'ler; konuşurken müzik kısılır.
+const VOICE=(()=>{
+ const buf={};let cur=null;
+ async function load(k){
+  if(k in buf)return buf[k];if(!window.KG_VOICE?.[k])return null;
+  try{const c=SFX.ctx(),bin=atob(KG_VOICE[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);buf[k]=await c.decodeAudioData(u.buffer);}catch{buf[k]=null;}
+  return buf[k];
+ }
+ function stop(){if(cur){try{cur.stop();}catch{}cur=null;MUSIC.duck(false);}}
+ async function play(k){
+  stop();if(!k||!cfg.sound||cfg.voice===false)return null;const b=await load(k);if(!b)return null;
+  const c=SFX.ctx(),src=c.createBufferSource(),g=c.createGain();g.gain.value=1.15;src.buffer=b;src.connect(g).connect(SFX.out());
+  src.onended=()=>{if(cur===src){cur=null;MUSIC.duck(false);}};cur=src;MUSIC.duck(true);src.start();return b.duration;
+ }
+ const preload=()=>{if(window.KG_VOICE)(async()=>{for(const k of Object.keys(KG_VOICE))await load(k);})();};
+ return {play,stop,preload};
+})();
 let sayChain=Promise.resolve();
 function say(key,text,who){
  sayChain=sayChain.then(()=>new Promise(done=>{
@@ -167,14 +185,14 @@ document.addEventListener('visibilitychange',()=>{if(!silentEl)return;if(documen
 
 /* ---------- müzik: açılış/boss için gömülü parçalar, diğer yerlerde Hicaz makamında tepkili müzik ---------- */
 const MUSIC=(()=>{
- let ctx,bus,tracks=[],dying=[],nb,mode='',region=0,tension=0,timer=0,step=0,next=0,cur=null,curName='',phrase=[],want={mode:'',region:0,tension:0};
+ let ctx,bus,duckG,tracks=[],dying=[],nb,mode='',region=0,tension=0,timer=0,step=0,next=0,cur=null,curName='',phrase=[],want={mode:'',region:0,tension:0};
  const buffers={},loading={};
  const ROOT=[146.83,130.81,164.81,110];
  const HICAZ=[0,1,4,5,7,8,10,12,13,16];
  const TEMPO={explore:64,battle:96,elite:96,boss:128,title:68};
  const hz=(s,o=0)=>ROOT[region]*Math.pow(2,(s+12*o)/12);
  function init(){
-  if(ctx)return;ctx=SFX.ctx();bus=ctx.createGain();bus.gain.value=.0001;bus.connect(SFX.out());
+  if(ctx)return;ctx=SFX.ctx();bus=ctx.createGain();bus.gain.value=.0001;duckG=ctx.createGain();duckG.connect(SFX.out());bus.connect(duckG);
   nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  }
  function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);}
@@ -236,7 +254,7 @@ const MUSIC=(()=>{
  function startTrack(name){
   const now=ctx.currentTime,src=ctx.createBufferSource(),g=ctx.createGain();
   src.buffer=buffers[name];src.loop=true;g.gain.setValueAtTime(0,now);g.gain.setValueAtTime(0,now+IN_DELAY);g.gain.linearRampToValueAtTime(LEVEL,now+IN_DELAY+IN);
-  src.connect(g).connect(SFX.out());src.start(now+IN_DELAY);tracks.push({src,g,name});cur=src;curName=name;
+  src.connect(g).connect(duckG);src.start(now+IN_DELAY);tracks.push({src,g,name});cur=src;curName=name;
  }
  function preload(){if(!ctx||!window.KG_MUSIC)return;(async()=>{for(const k of Object.keys(KG_MUSIC)){if(!buffers[k]&&!loading[k])await load(k);}})();}
  function apply(){
@@ -260,7 +278,8 @@ const MUSIC=(()=>{
   init();apply();preload();
   if(!timer)timer=setInterval(tick,50);
  }
- return {set,preload,debug:()=>[...dying.map(t=>[t.name+'(susuyor)',+t.g.gain.value.toFixed(3)]),...tracks.map(t=>[t.name,+t.g.gain.value.toFixed(3)])],state:()=>({mode,curName,decoded:Object.keys(buffers).filter(k=>buffers[k])})};
+ function duck(on){if(!duckG)return;const t=ctx.currentTime;duckG.gain.cancelScheduledValues(t);duckG.gain.setValueAtTime(duckG.gain.value,t);duckG.gain.linearRampToValueAtTime(on?.3:1,t+(on?.25:.8));}
+ return {duck,set,preload,debug:()=>[...dying.map(t=>[t.name+'(susuyor)',+t.g.gain.value.toFixed(3)]),...tracks.map(t=>[t.name,+t.g.gain.value.toFixed(3)])],state:()=>({mode,curName,decoded:Object.keys(buffers).filter(k=>buffers[k])})};
 })();
 function musicState(){
  if(!cfg.sound||!cfg.music)return MUSIC.set('',0,0);
@@ -518,11 +537,11 @@ function commit(){save(KEY,s);render();const o=pendingOzan;pendingOzan='';(o?oza
 function handle(cmd,id,button){
  switch(cmd){
   case 'begin':begin();return;
-  case 'mute':cfg.sound=!cfg.sound;saveCfg();if(cfg.sound){mediaUnlocked=false;mediaSession();SFX.ctx().resume?.();tone('click');}else{silentEl?.pause();mediaUnlocked=false;}render();return;
+  case 'mute':cfg.sound=!cfg.sound;saveCfg();if(!cfg.sound)VOICE.stop();if(cfg.sound){mediaUnlocked=false;mediaSession();SFX.ctx().resume?.();tone('click');}else{silentEl?.pause();mediaUnlocked=false;}render();return;
   case 'fast':fast=cfg.fast=!fast;saveCfg();Scene3D.setSpeed(fast?2.6:1);tone('click');render();return;
   case 'toggle':{
    if(id==='hint'){try{localStorage.removeItem(HINT);}catch{}showHint=true;tone('click');render();return;}
-   cfg[id]=!cfg[id];saveCfg();
+   cfg[id]=!cfg[id];saveCfg();if(id==='voice'&&!cfg.voice)VOICE.stop();
    if(id==='fast'){fast=cfg.fast;Scene3D.setSpeed(fast?2.6:1);}
    if(id==='calm'){Scene3D.setCalm(cfg.calm);document.body.classList.toggle('calm',cfg.calm);}
    if(id==='sound'||id==='music'){SFX.ambient(cfg.sound&&!cfg.music,menu==='title'?3:Math.min(s.step||0,3));}
@@ -618,7 +637,7 @@ function renderTitle(){
   inner='<p class="ask">Devam eden sefer silinecek.<br><small>'+runLabel()+'</small></p>'+btn('<b>Evet, yeni sefer</b>','new/yes','class="primary big"')+btn('Vazgeç','view/main','class="big"');
  }else if(titleView==='settings'){
   const tg=(k,label,sub)=>btn('<span><b>'+label+'</b><small>'+sub+'</small></span><i class="sw'+(cfg[k]?' on':'')+'"></i>','toggle/'+k,'class="toggle" role="switch" aria-checked="'+!!cfg[k]+'"');
-  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
+  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('voice','Anlatıcı sesi','Ozanın sesi (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
    btn('<span><b>Hakkında ve lisanslar</b><small>Müzik, kullanılan kütüphaneler, yapay zekâ beyanı</small></span>','view/about','class="toggle"')+btn('<span><b>İpuçlarını yeniden göster</b><small>İlk savaş ipucu tekrar çıkar</small></span>','toggle/hint','class="toggle"')+'<p class="tiny">Görüntü kalitesi: '+['düşük','orta','yüksek'][Scene3D.quality()]+' (otomatik)</p>'+btn('Geri','view/main','class="big"');
  }else if(titleView==='about'){
   inner='<h3>Hakkında</h3><div class="how about"><p><b>Kül Geçidi</b> · Türkçe sıra tabanlı taktik roguelite.</p><p><b>Müzik:</b> Açılış, keşif, savaş, elit ve boss temaları ElevenLabs Eleven Music ile üretilmiştir. Diğer ezgiler oyunun içinde, Hicaz makamında kodla üretilir.</p><p><b>Yapay zekâ beyanı:</b> Müzikler yapay zekâyla üretildi; oyunun kodu, 3D modelleri ve görselleri yapay zekâ desteğiyle geliştirildi.</p><p><b>Yazı tipleri:</b> Cihazın sistem yazı tipleri kullanılır; oyuna yazı tipi gömülmemiştir.</p><h4>three.js</h4><p>3D görüntü three.js ile çizilir.</p><p class="lic">The MIT License</p><p>Copyright © 2010-2026 three.js authors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+btn('Geri','view/settings','class="big"');
@@ -644,7 +663,7 @@ setInterval(()=>{
 function begin(){
  if(!splash)return;splash=false;intro=true;
  try{if(cfg.sound){mediaSession();const c=SFX.ctx();if(c.state!=='running')c.resume();}}catch{}
- Scene3D.restartTitle();render();
+ Scene3D.restartTitle();render();setTimeout(()=>VOICE.preload(),4500);
  setTimeout(()=>{if(menu==='title'&&!splash){gongOn=true;tone('gong');Scene3D.shakeIt(.15);render();setTimeout(()=>{gongOn=false;if(menu==='title')render();},1900);}},1300);
  setTimeout(()=>{if(intro){intro=false;if(menu==='title')render();}},3600);
 }
