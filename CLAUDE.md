@@ -12,7 +12,7 @@ Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` 
 | `src/ui.js` | Menü, paneller, oynatma katmanı (motoru çalıştırır, olayları sahnede sırayla oynatır), ses. |
 | `src/style.css` | Arayüz stili, 390 px portre öncelikli. |
 | `src/vendor/three.min.js` | Kırpılmış three.js r187 + bloom için post-processing (`npm run three` ile yeniden üretilir). |
-| `src/music/` | `acilis.mp3` ve `boss.mp3`: ElevenLabs ile üretilmiş, dikişsiz döngüye çevrilmiş, 64 kbps mono. Derlemede base64 olarak gömülür. Diğer ekranlarda `ui.js` içindeki Hicaz makamında tepkili kod müziği çalar. |
+| `src/music/` | ElevenLabs ile üretilmiş 5 parça: `acilis` (menü), `kesif` (harita/olay/Ocak/Tüccar/kadro), `savas` (normal savaş), `elit` (elit ve Kırık Kule), `boss` (Kor Çanı). Dikişsiz döngü, 56 kbps mono, derlemede base64 gömülür. Ağır saldırı hazırlığında üstüne `ui.js`'teki kod müziğinden düm-tek katmanı biner; parça yoksa Hicaz makamında kod müziği çalar. Döngü üretimi: 1,5 sn çapraz geçiş + loudnorm −18 LUFS. |
 | `build.cjs` | `src/` içinden kökteki `index.html` dosyasını üretir. **index.html elle düzenlenmez.** |
 | `tests/motor.test.cjs` | Motor testleri + oynatma katmanının motoru değiştirmediği testi. |
 | `tests/tarayici_test.py` | Playwright + Chrome ile tam sefer (390 px). |
@@ -32,7 +32,8 @@ Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` 
   - Kayıt ve geri yükleme
   - İki kadroyla (Warrior/Paladin/Druid/Hunter ve Hunter/Warlock/Mage/Shaman) seferin tamamlanabilirliği
 - Kural değişikliği yalnızca `src/rules.js` içinde yapılır ve testi aynı commit'te güncellenir.
-- Tek dosya, çevrimdışı çalışır. Dış CDN, font veya görsel bağlantısı eklenmez. Dosya 3 MB altında kalır (test denetler).
+- Tek dosya, çevrimdışı çalışır. Dış CDN, font veya görsel bağlantısı eklenmez. Dosya 4 MB altında kalır (test denetler).
+- Ses ve müzik varsayılan açıktır (iOS için ilk dokunuşta başlar); üst çubuktaki ve açılıştaki 🔊 düğmesi tek dokunuşla susturur.
 - Arayüz metinleri Türkçedir. Dokunma alanları en az 44 × 44 px. `prefers-reduced-motion` ve "Hareketi azalt" ayarı desteklenir.
 - Karakter tonu karışıktır: sevimli/tıknaz ve sert/karanlık bir arada. Tek tipe indirgenmez.
 - Kayıt anahtarları (`kul-gecidi-2`, `kul-gecidi-ipucu-1`, `kul-gecidi-ayar`) değişirse eski kayıtlar için geçiş ya da bildirim yazılır.

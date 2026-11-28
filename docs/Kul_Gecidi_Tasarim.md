@@ -46,4 +46,4 @@ Dört kahraman seç, kül ormanından geç ve Kor Çanı’nı sustur. Tek oyunc
 | Işık | UnrealBloom ile kor, büyü, göz ve mangal ışıkları parlar. Gölge haritası 2048. |
 | Doku | Taş, ahşap ve toprak için kodla üretilen renk ve kabartma dokuları. |
 | Modeller | Karakterlerde kapsül uzuvlar, pürüzsüz gölgelendirme ve ters gövde kontur. Kor Çanı ve Taş Nöbetçi bilinçli olarak köşeli kaldı. Çevre low-poly. |
-| Müzik | Açılış ve boss: ElevenLabs ile üretilmiş, Anadolu çalgılı orkestra parçaları (ney, bağlama, kemençe, davul), 58,5 sn dikişsiz döngü. Diğer ekranlarda Hicaz makamında tepkili kod müziği: keşifte ney ve bağlama; savaşta düm-tek davul; ağır saldırı hazırlanırken gerilim artar. Ayarlar'da ayrı "Müzik" anahtarı var. |
+| Müzik | ElevenLabs ile üretilmiş, Anadolu çalgılı orkestra 5 parça: açılış (ney, bağlama, çan), keşif (ney, kanun, def), savaş (bağlama, davul), elit (kemençe, zurna, koro), boss (davul, kemençe, koro, çan). Hepsi 58,5 sn dikişsiz döngü. Ağır saldırı hazırlanırken savaş ve elit temalarının üstüne hafif düm-tek katmanı biner. Ses varsayılan açık, 🔊 ile susturulur; Ayarlar'da ayrı Müzik anahtarı var. |

@@ -174,3 +174,5 @@ svg.links line.next{stroke:#fff3d0;stroke-width:3;stroke-dasharray:6 6;animation
 .oc{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .cmp{font-style:normal;font-weight:900;color:#9ae4ff;font-size:13px;margin:1px 0}
 .mapsel .kind{align-self:flex-start}
+
+.titlemute{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;background:rgba(20,14,10,.6);z-index:7}
