@@ -113,7 +113,7 @@ async function finale(){
  await ozan(HIKAYE.final.silence);
  for(const [id,v] of finalVoices(s.party.map(u=>u.id)))await ozan(v,'ÇANIN İÇİNDEN'+(id?' · '+C[id][0].toLocaleUpperCase('tr'):''));
  const r=await choose();
- const texts=finishBoy(boy,r.end,r.hero,r.hero?C[r.hero][0]:'');saveBoy();
+ const texts=finishBoy(boy,r.end,r.hero,r.hero?heroName(r.hero):'');saveBoy();
  for(const x of texts)await ozan(x);
 }
 async function pieceBanner(){banner('Çan Parçası',pieceCount(boy)+'/3 · seferler boyunca kalır','combo');tone('combo');await wait(1800);}

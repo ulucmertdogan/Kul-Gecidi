@@ -2,7 +2,7 @@
 // Kül Geçidi Boyu · hikâye verisi. Kurallara dokunmaz; yalnızca arayüzün gösterdiği metinler.
 // Bkz. docs/Kul_Gecidi_Hikaye.md. Her replik en fazla iki cümle.
 const BOY_KEY='kul-gecidi-boy-1';
-const HIKAYE={
+const HIKAYE_TR={
  ozan:{
   // Açılış, ozanın o ana kadar düzelttiği en ileri yere göre değişir.
   open:{
@@ -84,6 +84,85 @@ const HIKAYE={
  clues:{forest:'Aynı kül işareti… bu ormandaki her kapıda.',tower:'Yanık bir el izi. Avucun ortasında aynı kül işareti var.'},
  openDone:'Bu boyu artık doğru anlatıyorum. Dinle: dört yiğit Kül Geçidi’ne vardı.'
 };
+// İngilizce: aynı yapı. Adlar dil.js'teki sözlükle uyumlu.
+const HIKAYE_EN={
+ ozan:{
+  open:{
+   none:'I have told this tale many times, and never told it right. Listen: four heroes came to the Ash Pass.',
+   forest:'Let me tell it true this time: the bell rang not at dawn, but under the stars. Four heroes came again to the Ash Pass.',
+   tower:'The warden in the Tower was no enemy; know that too. Four heroes came again to the Ash Pass.',
+   bell:'The Echo only wanted to go home, now I know. Four heroes came one last time to the Ash Pass.'
+  },
+  act:{
+   2:'The forest fell behind, but the ash kept following. In the Broken Tower, a warden still guarded the same door.',
+   3:'The bell no longer hummed. Someone inside it was weeping.'
+  },
+  fix:{
+   forest:'No… that is not how it went. The bell had not rung at dawn.',
+   tower:'No… that is not how it went. The warden never meant to fight them; he meant to tell them something.',
+   bell:'No… that is not how it went. The Echo was no enemy; it wanted to go home.'
+  },
+  again:'No… wrong again. From the beginning.'
+ },
+ events:{
+  altar:'An altar, its embers still smoking. A prayer written in blood repeats the name of a village.',
+  caravan:'An overturned caravan; someone groans between the carts. “The bell called us… we were going home.”',
+  well:'Something glows red at the bottom of the well. An ember from a hearth that never went out.',
+  totem:'A mossy totem whispers. The names it counts are villages that no longer exist.',
+  hunter:'A hunter out of arrows offers you a flask. “The bell rang, and then everything turned to ash.”',
+  hunterClue:'A hunter out of arrows mutters as he offers his flask. “It was not dawn; the stars were still above us when the bell rang.”',
+  storm:'The sky goes dark and ash falls like snow. Every flake was once a home.',
+  smith:'An old master strikes his anvil on ember stone. “I cast that bell, so it would open the way for whoever spoke a name.”',
+  chime:'The wind carries the toll of the Ember Bell. There is a name inside the sound; your ears ring.'
+ },
+ foes:{
+  root:{start:'Turn back. The bell wants names; it will speak yours too.',fall:'Do not break it. Silence it.'},
+  bell:{start:'Speak a name. Give us a home.',heavy:'Home… home…'},
+  ash:{fall:'Do not close the road.'}
+ },
+ record:'A record on the wall: “I rang it to save my village. I thought they would make it before the fire.”',
+ heroes:{
+  Warlock:{debt:'There is a burn scar on her palm.',parts:['I know this ash.','This handprint… it fits my palm exactly.','I rang it to save my village. I thought they would make it before the fire.']},
+  Warrior:{debt:'He carries a broken key and shows it to no one.',parts:['Do not ask about the key. It is broken.','I shut the gate that night. I knew who was left outside.']},
+  Hunter:{debt:'She was the one guiding the caravan that night.',parts:['This arrow mark is mine. I left it here that night.','My mark points to where the fire came from. I chose the shortcut.']},
+  Mage:{debt:'He carries his grandfather’s casting record; one line is scratched out.',parts:['A line is scratched out of my grandfather’s record. The line about this bell.','Here is the whole line: to free the voices, someone living must give them a memory that leads home.']},
+  Paladin:{debt:'Apprentice to the last warden of the Broken Tower.',parts:[null,'Master… it falls to me to stop you.']},
+  Druid:{debt:'Still hears the village beneath its roots.',parts:['Under the roots, a village is still talking.']},
+  Shaman:{debt:'Could not call the rain that night.',parts:['I could not call the rain that night. This time I will.']},
+  Rogue:{debt:'Hunts the hand that first rang the bell.',parts:[null,'The hand that first rang the bell touched this wall.']}
+ },
+ pair:{Rogue:'This print is yours, isn’t it?',Warlock:'I know.'},
+ final:{
+  silence:'The bell fell silent. From within the hum, a single human voice rose.',
+  voices:{Warlock:'“Nazlı… is that you?”',Warrior:'“You never opened the gate. Open it now.”',Hunter:'“We followed your trail, scout.”'},
+  voiceNone:'“Home… take us home.”',
+  line:'The line from the casting record: to free the voices, someone living must give them a memory that leads home.',
+  lineMage:'My grandfather’s line ends here: someone living must give them a memory that leads home.',
+  break:['Break the bell','The pass opens and new villages are saved. The voices inside fade out.'],
+  free:['Free the voices','A hero gives the voices their most precious memory of home as a road.'],
+  pick:'Who will give their memory?',
+  last:{
+   Warlock:'Let me pay my debt. Let me take Nazlı home.',
+   Warrior:'This time I will open the gate.',
+   Hunter:'I know the road. Let me show it one last time.',
+   Mage:'I found the line; I will pay its price.',
+   Paladin:'Let my master’s vigil end.',
+   Druid:'My roots will hold the road.',
+   Shaman:'Let me bring the rain that never came that night.',
+   Rogue:'I found the hand I was hunting. Now let me give my own.'
+  },
+  endBreak:'The bell broke, and the first dawn rose over the pass. The pass was open; the song stayed unfinished.',
+  endFree:'{ad} reached their own door; someone inside called their name. They knew the face, but could not remember the best day they had shared.',
+  epilog:['One of the freed voices finished the song left unfinished that night. That voice was my daughter Ilgın’s.','Now I have told this tale right.'],
+  given:'Gave their memory to the voices. Found the door; never found that day.',
+  titleBreak:'The pass is open',titleFree:'The voices went home'
+ },
+ clues:{forest:'The same ash mark… on every door in this forest.',tower:'A burned handprint. In the middle of the palm, the same ash mark.'},
+ openDone:'Now I tell this tale right. Listen: four heroes came to the Ash Pass.'
+};
+const HIKAYE=(typeof LANG!=='undefined'&&LANG==='en')?HIKAYE_EN:HIKAYE_TR;
+// Görünen kahraman adı (İngilizcede dil.js çevirir).
+const heroName=id=>typeof trText==='function'?trText(C[id][0]):C[id][0];
 function boyNew(){return {v:1,clue:{},parts:{},pieces:{},given:{},ends:{}};}
 function boyFix(b){if(!b||b.v!==1)return boyNew();const n=boyNew();for(const k in b)n[k]=b[k]&&typeof b[k]==='object'?Object.assign({},b[k]):b[k];return Object.assign(boyNew(),n);}
 const BOY_PLACES=['forest','tower','bell'];
@@ -106,7 +185,7 @@ const VOICE_GROUPS={g1:['open_none','open_forest','open_tower','open_bell','open
 function voiceKey(text){
  const o=HIKAYE.ozan,f=HIKAYE.final,m={open_none:o.open.none,open_forest:o.open.forest,open_tower:o.open.tower,open_bell:o.open.bell,open_done:HIKAYE.openDone,act2:o.act[2],act3:o.act[3],fix_forest:o.fix.forest,fix_tower:o.fix.tower,fix_bell:o.fix.bell,again:o.again,silence:f.silence,end_break:f.endBreak,epilog1:f.epilog[0],epilog2:f.epilog[1]};
  for(const k in m)if(m[k]===text)return k;
- for(const id in HIKAYE.heroes)if(f.endFree.replace('{ad}',C[id][0])===text)return 'free_'+id;
+ for(const id in HIKAYE.heroes)if(f.endFree.replace('{ad}',heroName(id))===text)return 'free_'+id;
  return null;
 }
 const PIECES=['chime','tower','bell'];
