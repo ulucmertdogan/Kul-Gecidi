@@ -19,10 +19,10 @@ const ROLE_TAG={f:'ÖN SAF',b:'ARKA SAF'};
 /* ---------- hikâye: ozan perdesi ve konuşma balonları ---------- */
 let boy=boyFix(read(BOY_KEY));const saveBoy=()=>save(BOY_KEY,boy);
 let pendingOzan='',ozanOpen=false,beatKey='',heavyKey='';
-function ozan(text){
+function ozan(text,label='OZAN'){
  return new Promise(done=>{
-  ozanOpen=true;const el=document.createElement('div');el.id='ozan';el.setAttribute('role','dialog');el.setAttribute('aria-label','Ozan: '+text);
-  el.innerHTML='<div class="embers" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><div class="ozan-in"><small>OZAN</small><p></p><span class="tap">Devam etmek için dokun</span></div>';
+  ozanOpen=true;const el=document.createElement('div');el.id='ozan';el.setAttribute('role','dialog');el.setAttribute('aria-label',label+': '+text);
+  el.innerHTML='<div class="embers" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><div class="ozan-in"><small>'+label+'</small><p></p><span class="tap">Devam etmek için dokun</span></div>';
   document.body.append(el);const p=el.querySelector('p');
   const still=cfg.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
   let i=still?text.length:0,timer=0;
@@ -63,6 +63,28 @@ function storyBeats(){
  const bell=s.enemies.find(e=>e.id==='bell'&&e.hp&&e.intent?.big&&!e.intent.cancel);
  if(bell&&heavyKey!==key){heavyKey=key;foeSay('bell',HIKAYE.foes.bell.heavy);}
 }
+// Final: çan sustuktan sonra sesler, seçim ve son.
+function choose(){
+ return new Promise(done=>{
+  const el=document.createElement('div');el.id='final';el.setAttribute('role','dialog');el.setAttribute('aria-label','Final seçimi');document.body.append(el);
+  const F=HIKAYE.final,alive=s.party.filter(u=>u.hp),mage=alive.some(u=>u.id==='Mage');
+  const card=(act,title,desc)=>'<button type="button" class="fchoice" data-f="'+act+'"><b>'+title+'</b><small>'+desc+'</small></button>';
+  const main=()=>{el.innerHTML='<div class="final-in"><small>'+(mage?C.Mage[0].toUpperCase():'DUVARDAKİ SATIR')+'</small><p>'+(mage?F.lineMage:F.line)+'</p>'+card('break',...F.break)+card('free',...F.free)+'</div>';};
+  const pick=()=>{el.innerHTML='<div class="final-in"><small>OZAN</small><p>'+F.pick+'</p>'+alive.map(u=>card('hero/'+u.id,u.name,'“'+F.last[u.id]+'”')).join('')+'<button type="button" class="fback" data-f="back">Geri</button></div>';};
+  main();requestAnimationFrame(()=>el.classList.add('show'));
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;e.stopPropagation();tone('click');const f=b.dataset.f;
+   if(f==='free'){pick();return;}if(f==='back'){main();return;}
+   el.remove();done(f==='break'?{end:'break'}:{end:'free',hero:f.split('/')[1]});});
+ });
+}
+async function finale(){
+ await ozan(HIKAYE.final.silence);
+ for(const [id,v] of finalVoices(s.party.map(u=>u.id)))await ozan(v,'ÇANIN İÇİNDEN'+(id?' · '+C[id][0].toLocaleUpperCase('tr'):''));
+ const r=await choose();
+ const texts=finishBoy(boy,r.end,r.hero,r.hero?C[r.hero][0]:'');saveBoy();
+ for(const x of texts)await ozan(x);
+}
+async function pieceBanner(){banner('Çan Parçası',pieceCount(boy)+'/3 · seferler boyunca kalır','combo');tone('combo');await wait(1800);}
 // Hamle sonunda düşen düşmanların son sözü.
 async function fallLines(before){
  for(const e0 of before.enemies||[]){
@@ -277,8 +299,9 @@ function mapView(mini){
   const [x,y]=pos(r,c),here=r===s.row&&c===s.col,avail=!mini&&r===s.row+1&&ok.has(c),seen=vis.has(r+':'+c),near=r<=s.row+1;
   const cls='mnode t-'+n.type+(here?' here':'')+(avail?' avail':'')+(seen?' seen':'')+(r>s.row+1?' fog':'')+(r<=s.row&&!seen?' gone':'')+(avail&&c===mapSel?' sel':'');
   const label=near||n.type==='boss'?nodeName(n):NODE[n.type];
-  nodes+=mini?'<i class="'+cls+'" style="left:'+x+'%;top:'+y+'px">'+icon(n.type)+'</i>':
-   btn(icon(n.type)+(avail||n.type==='boss'||here?'<span class="mlabel">'+(here?'Buradasın':n.type==='boss'?'Kor Çanı':n.type==='route'?ROUTES[n.route][0]:NODE[n.type])+'</span>':''),avail?'msel/'+c:'noop','class="'+cls+'" style="left:'+x+'%;top:'+y+'px" aria-label="'+NODE[n.type]+': '+label+'"',!avail);
+  const pc=(n.name==='Kırık Kule'&&!boy.pieces.tower)||(n.type==='boss'&&!boy.pieces.bell)||(n.type==='event'&&n.event==='chime'&&near&&!boy.pieces.chime)?'<b class="piece" title="Çan Parçası">Ω</b>':'';
+  nodes+=mini?'<i class="'+cls+'" style="left:'+x+'%;top:'+y+'px">'+icon(n.type)+pc+'</i>':
+   btn(icon(n.type)+pc+(avail||n.type==='boss'||here?'<span class="mlabel">'+(here?'Buradasın':n.type==='boss'?'Kor Çanı':n.type==='route'?ROUTES[n.route][0]:NODE[n.type])+'</span>':''),avail?'msel/'+c:'noop','class="'+cls+'" style="left:'+x+'%;top:'+y+'px" aria-label="'+NODE[n.type]+': '+label+'"',!avail);
  }));
  return '<div class="mapwrap'+(mini?' mini':'')+'"><div class="map" style="height:'+H+'px">'+bands+'<svg class="links" width="100%" height="'+H+'" aria-hidden="true">'+paths+'</svg>'+nodes+'</div></div>';
 }
@@ -424,7 +447,7 @@ function battlePanel(){
 }
 function panel(){
  if(s.screen==='roster')return '<h2>Kadronu kur <span class="count">'+s.pick.length+'/4</span></h2>'+(urlSeed!=null?'<p class="ask">Paylaşılan harita: '+urlSeed+'. Kadronu seç, aynı geçitte şansını dene.</p>':'')+'<p class="muted small">Seçtiğin kahramanlar sahnede saflarına dizilir.</p><div class="cards">'+
-  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+d[0]+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small></span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
+  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+d[0]+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small>'+(boy.given[id]?'<small class="given">Anısını verdi</small>':'')+'</span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
   '<details class="lore"><summary>Kahramanların hikâyesi</summary>'+Object.keys(C).map(id=>{const l=heroLore(boy,id);return '<p><b>'+C[id][0]+'</b> '+l.debt+(l.parts.length?'<span class="parts">'+l.parts.map(x=>'<i>“'+x+'”</i>').join('')+'</span>':'')+(l.parts.length<l.total?'<small class="muted"> · '+l.parts.length+'/'+l.total+' iz</small>':'')+'</p>';}).join('')+'</details>'+
   '<div class="bar sticky">'+btn('Önerilen ekip','recommended')+btn('Sefere başla','start','class="primary"',s.pick.length!==4)+'</div>';
  if(s.screen==='battle')return battlePanel();
@@ -433,7 +456,7 @@ function panel(){
  }
  if(s.screen==='map'){
   const ok=choices(s),sel=ok.includes(mapSel)?s.map[s.row+1][mapSel]:null;
-  return '<div class="maphead"><h2>Geçit haritası</h2><small>'+PERDE[Math.min(2,Math.floor((s.row+1)/4))]+'</small></div>'+relicShelf()+mapView(false)+
+  return '<div class="maphead"><h2>Geçit haritası</h2><small><b class="pcount" title="Çan Parçası">Ω '+pieceCount(boy)+'/3</b> · '+PERDE[Math.min(2,Math.floor((s.row+1)/4))]+'</small></div>'+relicShelf()+mapView(false)+
    (sel?'<div class="mapsel"><i class="kind k-'+sel.type+'">'+NODE[sel.type].toUpperCase()+'</i><b>'+nodeName(sel)+'</b><small>'+nodeDesc(sel)+'</small><div class="bar">'+btn('Geri','msel/-1')+btn('Git','go/'+mapSel,'class="primary"')+'</div></div>':'<p class="muted small center">Parlayan bir düğüme dokun.</p>')+partyLine();
  }
  if(s.screen==='event'){
@@ -449,7 +472,7 @@ function panel(){
   return '<h2>Tüccar</h2><p class="muted small">Kor: <b class="kor">'+s.kor+'</b></p><div class="cards one">'+s.stock.map((o,i)=>offerCard(o,'buy/'+i,o.sold||s.kor<o.price||(o.kind==='relic'&&s.relics.includes(o.id)))).join('')+'</div><div class="bar">'+btn('Ayrıl','leave','class="primary"')+'</div>'+partyLine();
  }
  const won=s.screen==='win',combos=Object.entries(s.combos).map(([name,n])=>name+' ×'+n).join(' · ');
- return '<section class="result"><h2>'+(won?'Geçit açıldı':'Sefer sona erdi')+'</h2><p>'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur · sıra '+(s.row+1)+'/'+s.map.length+' · '+s.kor+' Kor</p>'+
+ return '<section class="result"><h2>'+(won?(boy.last==='free'?HIKAYE.final.titleFree:HIKAYE.final.titleBreak):'Sefer sona erdi')+'</h2><p class="small muted">Çan Parçası '+pieceCount(boy)+'/3</p><p>'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur · sıra '+(s.row+1)+'/'+s.map.length+' · '+s.kor+' Kor</p>'+
   mapView(true)+'<h3>Kombolar</h3><p>'+(combos||'Bu sefer kombo tetiklenmedi.')+'</p>'+relicShelf()+'<p class="small muted">'+s.rewards.join(' · ')+'</p><p class="tiny">Harita kodu (seed): '+s.seed+'</p>'+
   '<div class="bar">'+btn('Paylaş','share')+btn('Aynı haritayla yeniden','replay')+'</div><div class="bar">'+btn('Ana menü','home')+btn('Yeni sefer','reset','class="primary"')+'</div></section>';
 }
@@ -499,7 +522,7 @@ function handle(cmd,id,button){
   case 'home':s=fresh();clearSelection();menu='title';titleView='main';intro=false;break;
   case 'pick':s.pick=s.pick.includes(id)?s.pick.filter(x=>x!==id):s.pick.length<4?[...s.pick,id]:s.pick;break;
   case 'recommended':s.pick=[...RECOMMENDED];break;
-  case 'start':if(s.screen==='roster'&&s.pick.length===4){s=newRun(s.pick,urlSeed??undefined);urlSeed=null;showHint=!read(HINT);pendingOzan=ozanOpening(boy);}break;
+  case 'start':if(s.screen==='roster'&&s.pick.length===4){s=newRun(s.pick,urlSeed??undefined);urlSeed=null;showHint=!read(HINT);pendingOzan=ozanOpening(boy);delete boy.last;saveBoy();}break;
   case 'reset':s=fresh();clearSelection();showHint=false;break;
   case 'unit':{
    if(s.screen!=='battle')return;
@@ -533,9 +556,9 @@ function handle(cmd,id,button){
   case 'reward':reward(s,Number(id));break;
   case 'go':{const st=s.step;if(travel(s,Number(id))){mapSel=-1;tone('click');if(s.step>st&&HIKAYE.ozan.act[s.step])pendingOzan=HIKAYE.ozan.act[s.step];}break;}
   case 'msel':mapSel=Number(id);tone('click');render();return;
-  case 'replay':{const ids=s.party.map(u=>u.id),sd=s.seed;s=newRun(ids,sd);clearSelection();showHint=false;pendingOzan=ozanOpening(boy);break;}
+  case 'replay':{const ids=s.party.map(u=>u.id),sd=s.seed;s=newRun(ids,sd);clearSelection();showHint=false;pendingOzan=ozanOpening(boy);delete boy.last;saveBoy();break;}
   case 'share':shareRun();return;
-  case 'ev':{const b=snapshot(),title=eventDef(s.event)?.title;if(eventPick(s,Number(id)))setTimeout(()=>outcome(b,title),60);break;}
+  case 'ev':{const b=snapshot(),title=eventDef(s.event)?.title,evId=s.event;if(eventPick(s,Number(id))){setTimeout(()=>outcome(b,title),60);if(evId==='chime'&&Number(id)===0&&addPiece(boy,'chime')){saveBoy();setTimeout(pieceBanner,1500);}}break;}
   case 'rest':{const b=snapshot();if(rest(s,id)&&id==='heal')setTimeout(()=>outcome(b,'Dinlendiniz'),60);break;}
   case 'buy':{const b=snapshot();if(buy(s,Number(id)))setTimeout(()=>outcome(b,'Satın alındı'),60);break;}
   case 'leave':leaveShop(s);break;
@@ -707,7 +730,7 @@ async function playEnemy(ev){
 }
 async function celebrate(){
  if(s.screen==='reward'||s.screen==='win'){
-  banner(s.screen==='win'?'Geçit açıldı':'Zafer',s.screen==='win'?'Kor Çanı sustu':'Savaş kazanıldı','win');
+  banner('Zafer',s.screen==='win'?'Kor Çanı sustu':'Savaş kazanıldı','win');
   alive(s.party).forEach((u,i)=>setTimeout(()=>Scene3D.play('h:'+u.id,'cheer',null),i*120));
   tone('win');await wait(1500);
  }else if(s.screen==='loss'){banner('Yenilgi','Kül geçidi kapandı','loss');tone('loss');await wait(1400);}
@@ -725,6 +748,8 @@ async function perform(kind,fn,meta){
   await fallLines(before);
   await celebrate();
   if(s.screen==='loss'){const t=ozanLoss(boy,s.step);saveBoy();await ozan(t);}
+  if(s.screen==='reward'&&node(s).name==='Kırık Kule'&&addPiece(boy,'tower')){saveBoy();await pieceBanner();}
+  if(s.screen==='win'){if(addPiece(boy,'bell')){saveBoy();await pieceBanner();}await finale();}
  }catch(err){console.error(err);}
  vs=null;playing=false;locked=false;document.body.classList.remove('playing');
  if(s.screen==='battle'){

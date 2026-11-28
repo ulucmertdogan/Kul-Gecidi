@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     pg.goto(html); pg.evaluate('localStorage.clear()'); pg.goto(html); pg.wait_for_timeout(500)
     c=lambda q: pg.evaluate("q=>{const b=document.querySelector('[data-do=\"'+q+'\"]');if(!b||b.disabled)return false;b.click();return true}",q)
-    idle=lambda: pg.wait_for_function('()=>!playing',timeout=60000)
+    idle=lambda: pg.wait_for_function("()=>!playing||document.getElementById('ozan')||document.getElementById('final')",timeout=60000)
     c('begin'); pg.wait_for_timeout(300)
     c('new'); pg.wait_for_timeout(200)
     if not os.environ.get('NORMAL'): c('fast')
@@ -59,6 +59,14 @@ with sync_playwright() as p:
         idle(); actions+=1
         sw=pg.evaluate('document.documentElement.scrollWidth')
         if sw>W: overflow+=1
+    # final: sesler, seçim (sesleri bırak → ilk kahraman), son ve epilog
+    finals=[]
+    for guard in range(40):
+        if pg.evaluate("!playing&&!document.getElementById('ozan')&&!document.getElementById('final')"): break
+        f=pg.evaluate("(()=>{const f=document.getElementById('final');if(f){const b=f.querySelector('[data-f^=hero]')||f.querySelector('[data-f=free]');const k=b.dataset.f;b.click();return k}const o=document.getElementById('ozan');if(o){const t=o.querySelector('p').textContent;o.click();o.click();return 'ozan'}return ''})()")
+        if f: finals.append(f)
+        pg.wait_for_timeout(400)
+    if finals: print('final:',finals,'boy:',pg.evaluate("JSON.stringify(boy)"),'baslik:',pg.evaluate("document.querySelector('.result h2')?.textContent"))
     res=pg.evaluate("({has3d:Scene3D.has3d(),seed:s.seed,screen:s.screen,row:s.row,fights:s.fights,rewards:s.rewards,combos:s.combos,party:s.party.map(u=>u.id+' '+u.hp+'/'+u.max),kor:s.kor})")
     print(json.dumps(res,ensure_ascii=False),'actions',actions,'secs',round(time.time()-t0),'overflow',overflow,'ozan',ozans,'errors',errs[:5])
     b.close()

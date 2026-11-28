@@ -54,13 +54,40 @@ const HIKAYE={
   Shaman:{debt:'O gece yağmuru çağıramadı.',parts:['O gece yağmuru çağıramadım. Bu kez çağıracağım.']},
   Rogue:{debt:'Çanı ilk çalan eli arıyor.',parts:[null,'Çanı ilk çalan el bu duvara dokunmuş.']}
  },
- pair:{Rogue:'Bu iz senin elin, değil mi?',Warlock:'Biliyorum.'}
+ pair:{Rogue:'Bu iz senin elin, değil mi?',Warlock:'Biliyorum.'},
+ // Final: çan sustuktan sonra. {ad} kahramanın adıyla değişir.
+ final:{
+  silence:'Çan sustu. Uğultunun içinden tek bir insan sesi yükseldi.',
+  voices:{Warlock:'“Nazlı… sen misin?”',Warrior:'“Kapıyı açmadın. Şimdi aç.”',Hunter:'“İzini takip ettik, izci.”'},
+  voiceNone:'“Eve… bizi eve götürün.”',
+  line:'Döküm kaydının satırı: sesleri salmak için yaşayan biri, onlara eve giden bir anı vermeli.',
+  lineMage:'Dedemin satırı burada bitiyor: yaşayan biri, onlara eve giden bir anı vermeli.',
+  break:['Çanı kır','Geçit açılır, yeni köyler kurtulur. İçerideki sesler söner.'],
+  free:['Sesleri bırak','Bir kahraman, evine dair en değerli anısını seslere yol olarak verir.'],
+  pick:'Anısını kim verecek?',
+  last:{
+   Warlock:'Borcumu ben ödeyeyim. Nazlı’yı eve ben götüreyim.',
+   Warrior:'Bu kez kapıyı ben açarım.',
+   Hunter:'Yolu ben bilirim. Son kez göstereyim.',
+   Mage:'Satırı ben buldum; bedelini de ben öderim.',
+   Paladin:'Ustamın bekleyişi bitsin.',
+   Druid:'Köklerim yolu tutar.',
+   Shaman:'O gece gelmeyen yağmuru şimdi getireyim.',
+   Rogue:'Aradığım eli buldum. Şimdi kendiminkini vereyim.'
+  },
+  endBreak:'Çan kırıldı, geçitte ilk şafak söktü. Geçit açıldı; türkü yarım kaldı.',
+  endFree:'{ad} kendi kapısına vardı; içeriden biri onu adıyla çağırdı. Yüzünü tanıdı, birlikte yaşadıkları en güzel günü hatırlayamadı.',
+  epilog:['Kurtarılan seslerden biri, o gece yarım kalan türküyü tamamladı. O ses, kızım Ilgın’ın sesiydi.','Bu boyu artık doğru anlattım.'],
+  given:'Anısını seslere verdi. Kapısını buldu; o günü bulamadı.',
+  titleBreak:'Geçit açıldı',titleFree:'Sesler eve döndü'
+ },
+ openDone:'Bu boyu artık doğru anlatıyorum. Dinle: dört yiğit Kül Geçidi’ne vardı.'
 };
-function boyNew(){return {v:1,clue:{},parts:{}};}
-function boyFix(b){return b&&b.v===1?Object.assign(boyNew(),b,{clue:Object.assign({},b.clue),parts:Object.assign({},b.parts)}):boyNew();}
+function boyNew(){return {v:1,clue:{},parts:{},pieces:{},given:{},ends:{}};}
+function boyFix(b){if(!b||b.v!==1)return boyNew();const n=boyNew();for(const k in b)n[k]=b[k]&&typeof b[k]==='object'?Object.assign({},b[k]):b[k];return Object.assign(boyNew(),n);}
 const BOY_PLACES=['forest','tower','bell'];
 function boyPlace(step){return step>=3?'bell':step===2?'tower':'forest';}
-function ozanOpening(b){const top=[...BOY_PLACES].reverse().find(p=>b.clue[p]);return HIKAYE.ozan.open[top||'none'];}
+function ozanOpening(b){if(b.epilog)return HIKAYE.openDone;const top=[...BOY_PLACES].reverse().find(p=>b.clue[p]);return HIKAYE.ozan.open[top||'none'];}
 // Yenilgide ozanın düzeltmesi: o yer için iz açılmadıysa açar.
 function ozanLoss(b,step){const p=boyPlace(step);if(!b.clue[p]){b.clue[p]=true;return HIKAYE.ozan.fix[p];}return HIKAYE.ozan.again;}
 function eventText(b,id,fallback){if(id==='hunter')return b.clue.forest?HIKAYE.events.hunterClue:HIKAYE.events.hunter;return HIKAYE.events[id]||fallback;}
@@ -72,4 +99,18 @@ function heroBeats(b,ids,act){
  if(act===1&&ids.includes('Rogue')&&ids.includes('Warlock')&&!b.pair){b.pair=true;out.push(['Rogue',HIKAYE.pair.Rogue],['Warlock',HIKAYE.pair.Warlock]);}
  return out;
 }
-function heroLore(b,id){const h=HIKAYE.heroes[id];return {debt:h.debt,parts:h.parts.filter(Boolean).slice(0,b.parts[id]||0),total:h.parts.filter(Boolean).length};}
+function heroLore(b,id){const h=HIKAYE.heroes[id];return {debt:b.given[id]?HIKAYE.final.given:h.debt,parts:h.parts.filter(Boolean).slice(0,b.parts[id]||0),total:h.parts.filter(Boolean).length};}
+const PIECES=['chime','tower','bell'];
+function pieceCount(b){return PIECES.filter(k=>b.pieces[k]).length;}
+// Parça ekler; yeni ise true döner.
+function addPiece(b,k){if(!PIECES.includes(k)||b.pieces[k])return false;b.pieces[k]=true;return true;}
+// Finalde duyulan sesler: kadrodaki kahramanlara seslenenler, yoksa genel ses.
+function finalVoices(ids){const v=ids.filter(id=>HIKAYE.final.voices[id]).map(id=>[id,HIKAYE.final.voices[id]]);return v.length?v:[[null,HIKAYE.final.voiceNone]];}
+// Sonu kaydeder; ozanın söyleyeceği metinleri sırayla döndürür.
+function finishBoy(b,end,hero,name){
+ b.ends[end]=true;b.last=end;const out=[];
+ if(end==='break')out.push(HIKAYE.final.endBreak);
+ else{b.given[hero]=true;out.push(HIKAYE.final.endFree.replace('{ad}',name));
+  if(pieceCount(b)>=3&&!b.epilog){b.epilog=true;out.push(...HIKAYE.final.epilog);}}
+ return out;
+}

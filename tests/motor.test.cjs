@@ -177,7 +177,7 @@ assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js author
 {const c2=vm.createContext({});vm.runInContext(rules+';globalThis.R=roster(Object.keys(C));',c2);for(const u of c2.R)assert(!/^(Warrior|Paladin|Druid|Hunter|Warlock|Mage|Shaman|Rogue)$/.test(u.name),'görünen ad Türkçe olmalı: '+u.name);}
 // Hikâye: metinler kısa, ozan her izi bir kez açar, kahraman parçaları bir kez gelir, motora dokunmaz.
 {
- const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
+ const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText,addPiece,pieceCount,finishBoy,finalVoices};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
  const H=c3.H,F=c3.F,lines=[];
  const walk=x=>typeof x==='string'?lines.push(x):x&&Object.values(x).forEach(walk);walk(H);
  for(const l of lines){const n=(l.match(/[.!?](?=\s|”|$)/g)||[]).length;assert(n<=2,'en fazla iki cümle: '+l);}
@@ -191,6 +191,15 @@ assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js author
  assert.equal(F.heroBeats(b,team,0).length,2);assert.equal(F.heroBeats(b,team,0).length,0,'parça bir kez gelir');
  assert.equal(F.heroBeats(b,team,1).length,6,'Kule: dört parça ve Gölge-Dokuyan çifti');
  assert.equal(F.heroLore(b,'Warlock').parts.length,2);
+ // Final: kırmak epilog açmaz; üç parçayla sesleri bırakmak açar ve ozanın açılışını değiştirir.
+ assert.equal(F.addPiece(b,'chime'),true);assert.equal(F.addPiece(b,'chime'),false);assert.equal(F.pieceCount(b),1);
+ assert.equal(JSON.stringify(F.finishBoy(b,'break')),JSON.stringify([H.final.endBreak]));
+ F.addPiece(b,'tower');F.addPiece(b,'bell');assert.equal(F.finishBoy(b,'break').length,1,'kırmak epilog açmaz');
+ const ends=F.finishBoy(b,'free','Mage','Kırağı Yazarı');assert.equal(ends.length,3);assert(ends[0].startsWith('Kırağı Yazarı '));
+ assert.equal(F.ozanOpening(b),H.openDone);assert.equal(F.heroLore(b,'Mage').debt,H.final.given);
+ assert.equal(F.finishBoy(b,'free','Mage','x').length,1,'epilog bir kez');
+ assert.equal(F.finalVoices(['Druid','Mage'])[0][0],null);assert.equal(F.finalVoices(['Warlock','Hunter','Mage']).length,2);
+ for(const id of Object.keys(c3.CC))assert(H.final.last[id],'son replik: '+id);
 }
 console.log('Lisans metni mevcut; kahramanların görünen adları Türkçe unvanlar.');
 console.log('Tek dosya: '+(html.length/1024).toFixed(0)+' KB, dış bağlantı yok, menü ve ayar metinleri mevcut.');
