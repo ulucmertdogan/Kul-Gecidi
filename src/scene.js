@@ -465,20 +465,59 @@ const Scene3D=(()=>{
   }
   return out;
  }
+ /* ---------- olay/ocak/tüccar sahneleri ---------- */
+ let setp=null,setKey='';const setFlames=[];
+ function fire(g,x,z,s=1){
+  for(let k=0;k<4;k++)part(g,Cy(.07*s,.09*s,.9*s,5),M('#3a2414'),[x,.08*s,z],[Math.PI/2,k*.8,0]);
+  for(let k=0;k<3;k++){const f=part(g,Co((.22-k*.05)*s,(.7-k*.12)*s,6),M(k?'#ffd070':'#ff8a2a',{e:k?'#ffb040':'#ff5a10',ei:2.6}),[x+(k-1)*.08*s,.38*s,z+(k%2)*.06*s]);f.castShadow=false;setFlames.push({f,k});}
+  glow(g,'#ff8a3a',2.6*s,[x,.5*s,z],.85);
+  const l=new T.PointLight('#ff9a4a',18*s,8,1.6);l.position.set(x,1,z);g.add(l);setFlames.push({l});
+ }
+ function buildSet(kind){
+  const g=new T.Group();g.position.set(0,0,-.4);
+  const stone=M('#8a8070'),dk=M('#4a4038'),wood=M('#5a3a22'),ember=M('#ffc080',{e:'#ff6a1a',ei:2.4});
+  if(kind==='camp'||kind==='hunter'){fire(g,0,.9,kind==='camp'?1:.7);for(let k=0;k<6;k++)part(g,Do(.18),dk,[Math.cos(k)*.7,.08,.9+Math.sin(k)*.7]);
+   if(kind==='hunter'){part(g,B(1.6,.06,1.2),wood,[-1.6,.9,-.6],[0,.3,.6]);part(g,Cy(.04,.04,1.6,4),wood,[-1,.6,-.2]);}}
+  if(kind==='altar'){part(g,B(1.4,.9,.9),stone,[0,.45,0]);part(g,B(1.6,.15,1.1),dk,[0,.95,0]);for(let k=0;k<3;k++)part(g,Ic(.12,0),ember,[(k-1)*.4,1.1,0]).castShadow=false;glow(g,'#ff6a1a',2,[0,1.2,0],.7);part(g,B(.05,.6,.02),M('#8a1a10'),[.3,.55,.46]);}
+  if(kind==='well'){part(g,Cy(.8,.85,.7,10,1),stone,[0,.35,0]);part(g,Cy(.62,.62,.72,10),M('#120a08'),[0,.36,0]);for(const sx of [-1,1])part(g,Cy(.06,.06,1.8,5),wood,[sx*.8,.9,0]);part(g,Cy(.05,.05,1.8,5),wood,[0,1.8,0],[0,0,Math.PI/2]);part(g,Cy(.01,.01,1.2,3),M('#c8b090'),[0,1.2,0]);glow(g,'#ff4a0a',2.4,[0,.5,0],.8);}
+  if(kind==='totem'){for(let k=0;k<4;k++){part(g,B(.7-k*.06,.55,.6-k*.05),M(k%2?'#6a5a3a':'#5a6a3a'),[0,.28+k*.56,0],[0,k*.3,0]);part(g,B(.12,.06,.02),M('#c8ff8a',{e:'#7aff3a',ei:2.2}),[-.14,.34+k*.56,.31-k*.03]);part(g,B(.12,.06,.02),M('#c8ff8a',{e:'#7aff3a',ei:2.2}),[.14,.34+k*.56,.31-k*.03]);}glow(g,'#9aff5a',1.6,[0,1.6,.3],.5);part(g,Ic(.4,0),M('#5c7a3a'),[0,2.4,0],[0,0,0],[1.2,.5,1]);}
+  if(kind==='caravan'){const c=grp(g,[0,0,0],[0,.4,.35]);part(c,B(1.8,.7,1),wood,[0,.7,0]);for(const [x,z] of [[-.6,.55],[.6,.55],[-.6,-.55],[.6,-.55]])part(c,new T.TorusGeometry(.32,.06,4,10),dk,[x,.32,z]);for(let k=0;k<4;k++)part(g,B(.4,.3,.3),M(k%2?'#8a6a3a':'#6a4a2a'),[1.3+(k%2)*.4,.15,.6-k*.3],[0,k,0]);}
+  if(kind==='smith'){part(g,B(.5,.5,.5),dk,[0,.25,0]);part(g,B(.9,.25,.4),M('#3a3a40',{m:.7,r:.35}),[0,.62,0]);part(g,Co(.12,.4,4),M('#3a3a40',{m:.7}),[.6,.62,0],[0,0,-Math.PI/2]);part(g,B(.8,.6,.8),stone,[-1.4,.3,-.3]);glow(g,'#ff6a1a',2.2,[-1.4,.7,-.3],.8);part(g,Ic(.2,0),ember,[-1.4,.65,-.3]);}
+  if(kind==='chime'){part(g,Cy(.08,.1,2.4,6),wood,[0,1.2,0]);part(g,B(1.2,.1,.1),wood,[.4,2.3,0]);const prof=[[.05,.6],[.22,.55],[.28,.3],[.4,0]].map(([x,y])=>new T.Vector2(x,y));part(g,new T.LatheGeometry(prof,10),M('#8a5a2a',{m:.6,r:.4,ds:true}),[.9,1.6,0]);glow(g,'#ff8a3a',1.2,[.9,1.7,0],.6);}
+  if(kind==='storm'){const t=grp(g,[0,0,0]);part(t,Cy(.15,.3,3.2,6),M('#2a1e18'),[0,1.6,0]);for(let k=0;k<4;k++)part(t,Cy(.04,.08,1.4,4),M('#2a1e18'),[0,2.2+k*.25,0],[0,k*1.6,.9]);}
+  if(kind==='shop'){
+   const {g:mg,rig}=humanoid({cloth:'#4a3a5a',trim:'#ffcf7a',bulk:1.1,robe:true,flare:.6,leg:.5,head:1.1,skin:'#c8a080',eyes:'#ffe0a0',eyeGlow:'#ffb040'});
+   part(rig.head,Co(.3,.6,7),M('#3a2a4a'),[0,.3,-.03]);mg.position.set(-.9,0,0);mg.scale.setScalar(.9);g.add(mg);
+   const lan=grp(rig.armR,[0,-.6,.15]);part(lan,B(.2,.26,.2),M('#3a3030',{m:.6}),[0,0,0]);part(lan,Ic(.08,0),ember,[0,0,0]);glow(lan,'#ffb050',1.2,[0,0,0],.8);
+   const cart=grp(g,[1,0,0],[0,-.3,0]);part(cart,B(1.4,.6,.9),wood,[0,.65,0]);for(const z of [-.5,.5])part(cart,new T.TorusGeometry(.3,.06,4,10),dk,[0,.3,z],[0,Math.PI/2,0]);
+   const goods=['#ffcf7a','#9adcff','#c8ff9a','#ff9a7a'];for(let k=0;k<4;k++)part(cart,k%2?Oc(.14):Ic(.13,0),M(goods[k],{e:goods[k],ei:.8}),[(k-1.5)*.3,1.1,0]).castShadow=false;
+   part(cart,B(1.5,.05,1),M('#7a2a2a',{ds:true}),[0,1.55,0],[0,0,.1]);for(const x of [-.65,.65])part(cart,Cy(.03,.03,.9,4),wood,[x,1.1,.4]);
+  }
+  return g;
+ }
+ function setScene(kind){
+  if(kind===setKey)return;setKey=kind;setFlames.length=0;
+  if(setp){scene.remove(setp);setp=null;}
+  if(!kind)return;setp=buildSet(kind);scene.add(setp);
+ }
  function sync(v){
   lastSync=v;if(!camera)return;
-  const m=v.title?'title':v.region===0&&!v.foes.length&&v.roster?'roster':'battle';if(m==='title'&&mode!=='title')titleT=0;if(m!==mode){mode=m;fit();}
+  const m=v.title?'title':v.set?'set':v.region===0&&!v.foes.length&&v.roster?'roster':'battle';if(m==='title'&&mode!=='title')titleT=0;if(m!==mode){mode=m;fit();}
   if(v.region!==region)buildRegion(v.region);
   const all=[...v.heroes.map(x=>({...x,side:'h',key:'h:'+x.id})),...v.foes.map(x=>({...x,side:'e',key:'e:'+x.id}))];
   const want=new Set(all.map(x=>x.key));
   for(const [k,u] of units)if(!want.has(k)){scene.remove(u.root);units.delete(k);}
-  const pos=mode==='roster'?Object.fromEntries(all.map((x,i)=>[x.key,[(i-(all.length-1)/2)*1.75,0,x.row==='f'?1.6:2.4]])):{...slots(all.filter(x=>x.side==='h'),'h'),...slots(all.filter(x=>x.side==='e'),'e')};
+  const camp=v.set==='camp'||v.setId==='hunter',heroes=all.filter(x=>x.side==='h');
+  const setPos=mode==='set'?Object.fromEntries(heroes.map((x,i)=>{if(camp){const a=Math.PI*(.12+.76*i/Math.max(1,heroes.length-1));return [x.key,[Math.cos(a)*-1.7,0,.5-Math.sin(a)*1.25]];}const side=i%2?1:-1,k=Math.floor(i/2);return [x.key,[side*(1.9+k*.95),0,.9+k*.7]];})):null;
+  const pos=setPos||(mode==='roster'?Object.fromEntries(all.map((x,i)=>[x.key,[(i-(all.length-1)/2)*1.75,0,x.row==='f'?1.6:2.4]])):null)||{...slots(all.filter(x=>x.side==='h'),'h'),...slots(all.filter(x=>x.side==='e'),'e')};
   for(const x of all){
    let u=units.get(x.key);const fresh=!u;if(!u)u=makeUnit(x.key,x.id,x.side);
    u.target.set(...pos[x.key]);if(fresh){u.root.position.copy(u.target);u.base.copy(u.target);}
-   u.yaw=mode==='roster'?-u.target.x*.12:x.side==='h'?Math.PI+(u.target.x<0?-.42:.42):(u.target.x*-.08);
+   u.sit=mode==='set'&&camp;
+   u.yaw=mode==='set'?Math.atan2(0-u.target.x,(camp?.5:-.4)-u.target.z):mode==='roster'?-u.target.x*.12:x.side==='h'?Math.PI+(u.target.x<0?-.42:.42):(u.target.x*-.08);
    u.downTarget=x.hp>0?0:1;u.state=x;
   }
+  setScene(v.set?(v.set==='event'?v.setId:v.set):'');
   aims=v.playing?[]:v.foes.filter(f=>f.hp>0&&f.aim).map(f=>({from:'e:'+f.id,to:f.aim,big:f.heavy}));
  }
  /* ---------- döngü ---------- */
@@ -499,6 +538,7 @@ const Scene3D=(()=>{
    if(rig.torso)rig.torso.scale.y=1+Math.sin(ph*1.3)*.02*calm;
    if(rig.armL)rig.armL.rotation.x=Math.sin(ph)*.08*calm;
    if(rig.armR)rig.armR.rotation.x=-Math.sin(ph)*.08*calm;
+   if(u.side==='h'&&rig.body){const sit=u.sit?1:0;u.sitK=(u.sitK||0)+(sit-(u.sitK||0))*Math.min(1,dt*5);if(rig.legL){rig.legL.rotation.x=rig.legR.rotation.x=-1.35*u.sitK;rig.body.position.y=-.42*u.sitK;}else if(rig.skirt){rig.body.position.y=-.28*u.sitK;rig.skirt.scale.y=1-.45*u.sitK;}}
    if(rig.wings)for(const w of rig.wings)w.rotation.z=w.userData.sx*(.2+Math.sin(t*9+u.phase)*.55*calm)*(1-u.down*.9);
    if(rig.flame)rig.flame.scale.y=1+Math.sin(t*11+u.phase)*.15*calm;
    if(rig.tail)rig.tail.rotation.y=Math.sin(t*4)*.35*calm;
@@ -567,6 +607,7 @@ const Scene3D=(()=>{
    }
    p.needsUpdate=true;
   }
+  for(const f of setFlames){if(f.f)f.f.scale.y=.85+Math.sin(t*12+f.k*2)*.18*calm;if(f.l)f.l.intensity=18*(.85+Math.sin(t*14)*.12*calm);}
   if(env)for(const f of env.userData.flames){const n=.85+Math.sin(t*13+f.f.id)*.1*calm+Math.sin(t*7.3)*.06*calm;f.l.intensity=f.base*n;f.f.scale.y=n;}
   // kamera · hafif nefes ve sarsıntı
   const sw=calm*.12;
@@ -589,6 +630,7 @@ const Scene3D=(()=>{
   const narrow=camera.aspect<1;camera.fov=narrow?Math.min(64,36/Math.max(.6,camera.aspect)):38;
   camBase.set(0,narrow?6.3:5.8,narrow?12.9:12.4);camLook.set(0,narrow?1:1.2,narrow?-2.8:-2.2);
   if(mode==='title'){camera.fov=narrow?58:42;}
+  if(mode==='set'){camera.fov=narrow?52:38;camBase.set(.4,3.6,8.6);camLook.set(0,.8,0);}
   if(mode==='roster'){camera.fov=narrow?48:34;camBase.set(0,3.4,9.6);camLook.set(0,1.3,1.6);}
   camera.updateProjectionMatrix();if(renderer)renderer.setSize(w,h,false);
  }

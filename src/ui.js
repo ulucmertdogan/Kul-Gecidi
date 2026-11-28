@@ -125,6 +125,16 @@ function shareRun(){
  if(navigator.share)navigator.share({text}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>banner('Kopyalandı','Sonuç ve harita bağlantısı panoda','note')).catch(()=>{});
 }
+function snapshot(){return {hp:s.party.map(u=>u.hp),kor:s.kor,rel:[...s.relics],ups:s.party.reduce((a,u)=>a+u.up.length,0),ward:s.bonus.ward,edge:s.bonus.edge};}
+function outcome(b,title){
+ const out=[],dh=s.party.reduce((a,u,i)=>a+u.hp-b.hp[i],0),dk=s.kor-b.kor,nr=s.relics.filter(r=>!b.rel.includes(r)),nu=s.party.reduce((a,u)=>a+u.up.length,0)-b.ups;
+ nr.forEach(r=>out.push(RELICS[r][0]));if(nu>0)out.push('+'+nu+' yükseltme');
+ if(dk)out.push((dk>0?'+':'')+dk+' Kor');if(dh)out.push((dh>0?'+':'')+dh+' can');
+ if(s.bonus.ward>b.ward)out.push('Kalkan +'+(s.bonus.ward-b.ward));if(s.bonus.edge>b.edge)out.push('Vuruş +'+(s.bonus.edge-b.edge));
+ if(dh>0)s.party.forEach((u,i)=>{if(u.hp>b.hp[i])Scene3D.leaves('h:'+u.id);});
+ if(dh<0)s.party.forEach((u,i)=>{if(u.hp<b.hp[i])Scene3D.play('h:'+u.id,'hit',null);});
+ banner(title,out.join(' · ')||'Bir şey değişmedi','note');tone(nr.length||nu>0?'combo':dh>0?'heal':dh<0?'hit':'click');
+}
 function partyLine(){return '<p class="small party-line">'+s.party.map(u=>u.name+' '+u.hp+'/'+u.max).join(' · ')+' · <b class="kor">'+s.kor+' Kor</b></p>';}
 function ruleText(b){
  return ({melee:'Yakın dövüş · ön saftan',range:'Menzilli · iki saf',ally:'Yaşayan müttefik',self:'Yalnızca kendisi'})[b.reach];
@@ -152,6 +162,7 @@ function battleCtx(){
  return {a,b,targets,t:targets.find(u=>u.id===target)};
 }
 function sceneView(){
+ if(['rest','event','shop'].includes(s.screen))return {region:Math.min(s.step,3),set:s.screen==='rest'?'camp':s.screen,setId:s.screen==='event'?s.event:null,heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp})),foes:[]};
  if(s.screen==='roster')return {region:0,roster:true,heroes:s.pick.map(id=>({id,row:C[id][2],hp:1,selected:false})),foes:[]};
  const {a,targets}=battleCtx(),inBattle=s.screen==='battle'||s.screen==='loss';
  const threats={};
@@ -334,9 +345,9 @@ function handle(cmd,id,button){
   case 'msel':mapSel=Number(id);tone('click');render();return;
   case 'replay':{const ids=s.party.map(u=>u.id),sd=s.seed;s=newRun(ids,sd);clearSelection();showHint=false;break;}
   case 'share':shareRun();return;
-  case 'ev':eventPick(s,Number(id));break;
-  case 'rest':rest(s,id);break;
-  case 'buy':if(buy(s,Number(id)))tone('heal');break;
+  case 'ev':{const b=snapshot(),title=eventDef(s.event)?.title;if(eventPick(s,Number(id)))setTimeout(()=>outcome(b,title),60);break;}
+  case 'rest':{const b=snapshot();if(rest(s,id)&&id==='heal')setTimeout(()=>outcome(b,'Dinlendiniz'),60);break;}
+  case 'buy':{const b=snapshot();if(buy(s,Number(id)))setTimeout(()=>outcome(b,'Satın alındı'),60);break;}
   case 'leave':leaveShop(s);break;
   default:return;
  }

@@ -34,7 +34,9 @@ Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` 
 - Tek dosya, çevrimdışı çalışır. Dış CDN, font veya görsel bağlantısı eklenmez.
 - Arayüz metinleri Türkçedir. Dokunma alanları en az 44 × 44 px. `prefers-reduced-motion` ve "Hareketi azalt" ayarı desteklenir.
 - Karakter tonu karışıktır: sevimli/tıknaz ve sert/karanlık bir arada. Tek tipe indirgenmez.
-- Kayıt anahtarları (`kul-gecidi-1`, `kul-gecidi-ipucu-1`, `kul-gecidi-ayar`) değişirse eski kayıtlar için geçiş yazılır.
+- Kayıt anahtarları (`kul-gecidi-2`, `kul-gecidi-ipucu-1`, `kul-gecidi-ayar`) değişirse eski kayıtlar için geçiş ya da bildirim yazılır.
+- Hasar her zaman öngörülebilirdir. Rastgelelik yalnızca harita, olay ve ödüllerde, `s.rng` üzerinden (seed'li) kullanılır; `Math.random` motorda yalnızca yeni seed üretmek için çağrılır.
+- Dengeyi değiştiren her commit, `npm test` çıktısındaki 20 seed kazanma oranlarını commit mesajında belirtir.
 
 ## Çalışma biçimi
 
@@ -42,3 +44,8 @@ Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` 
 - Bakış açısı: 15–20 yıllık deneyime sahip bir oyun tasarımcısı. Okunurluk, oyun hissi, tempo ve tekrar oynanabilirlik ön planda.
 - Özellikler ayrı dallarda (`ozellik/...`) geliştirilir ve PR ile `main`'e alınır.
 - Bu repo bağımsızdır. Pumpz (Pompa-Oyun) reposuna dokunulmaz.
+
+## Yol haritası
+
+- `ozellik/kor-seviyesi`: Ascension tarzı zorluk kademeleri (Paladin'li ekipler fazla rahat).
+- Kalıcı ilerleme ("Kor Mirası"), Günün Geçidi (günlük seed), müzik.

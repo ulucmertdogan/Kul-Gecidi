@@ -22,3 +22,18 @@ Dört kahraman seç, kül ormanından geç ve Kor Çanı’nı sustur. Tek oyunc
 | Ton | Kadroda sevimli/tıknaz (Druid, Mage, Shaman) ve sert/karanlık (Warrior, Warlock, Hunter) karakterler bir arada, Paladin kahramanca. Düşmanlarda da iki ton karışıktır. |
 | Tempo | Normal hızda bir eylem yaklaşık 1,1 sn, kombo 2,4 sn, düşman aşaması yaklaşık 2,4 sn. Hızlı modda 2,5 kat hızlı ve yavaşlama yok. |
 | Menü | Açılış sineması, ardından Devam et / Yeni sefer (onaylı) / Ayarlar / Nasıl oynanır. Ayarlar: Ses, Hızlı, Hareketi azalt, İpuçlarını sıfırla. |
+
+## Harita ve sefer içi gelişim (ozellik/harita-ve-yukseltmeler)
+
+| Konu | Uygulama |
+|---|---|
+| Harita | 3 perde, 11 sıra. Seed ile üretilir; aynı seed aynı haritayı verir. Sabit düğümler: Taş Eşik (ilk savaş), yol ayrımı (Sisli Patika / Kor Köprüsü), Kırık Kule (elit), Son Ocak, Kor Çanı. Diğer sıralarda savaş, elit, olay, Ocak ve Tüccar karışık gelir. |
+| Görünürlük | Tüm düğüm türleri baştan görünür. Düşman grubu ve olay adı yalnızca bir sonraki sırada açılır. Kor Çanı haritanın tepesinde hep görünür. |
+| Ödül | Her zaferden sonra 3'ten 1 seçilir: yetenek yükseltmesi (her sınıfa 2, toplam 16), kalıntı (6) ya da Kül Merhemi (+12). Elitlerde iki kalıntı seçeneği çıkar. |
+| Kor | Savaş +12, elit +25 (Kül Kesesi ile %50 fazla). Tüccar fiyatları: yükseltme 30, kalıntı 45, merhem 18. |
+| Ocak | Dinlen: yaşayanlar +14 can, düşmüşler 10 canla kalkar. Güçlendir: iki yükseltmeden biri seçilir. |
+| Olay | 8 kısa Türkçe olay, her birinde riskli ve güvenli bir seçim. Sonuç bantta gösterilir. |
+| Rogue | Arka saf. Zehirli Hançer (6 hasar ve 3 tur × 3 Zehir), Gölgeden Vuruş (9; İşaretli ya da yarı canın altındaki hedefe iki kat). İşaretli hedefte "Gölge Avı" kombosu sayılır. |
+| Yeni düşmanlar | Taş Böceği (8 kalkanla başlar), Kule Okçusu (arka safa, 3 turda bir ağır atış), Kor Elçisi (her tur en yaralı müttefikine +6). |
+| Ölçek | Perde başına düşman canı ×1,2 / ×1,3 / ×1,4 ve normal hasar +1 / +2 / +3 (ağır saldırıda iki katı). İlk perde ve ilk savaş değişmez. |
+| Paylaşım | Sonuç ekranında harita kodu, Paylaş düğmesi (`?seed=` bağlantısı) ve "Aynı haritayla yeniden". |
