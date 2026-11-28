@@ -331,10 +331,12 @@ function buildMap(s){
   if(R.fixed)return R.fixed.map(n=>({...n,r:R.r}));
   let types=shuffle(s,R.pool).slice(0,R.n);
   if(ri===1&&!types.includes('fight'))types[0]='fight';
+  // Aynı sıradaki düğümler aynı düşman grubunu ya da aynı olayı taşımaz (seçim gerçek bir seçim olsun).
+  const used=new Set(),fresh=(list,key)=>{const f=list.filter(x=>!used.has(key(x)));const x=pickOne(s,f.length?f:list);used.add(key(x));return x;};
   return types.map(type=>{
    const n={type,r:R.r};
-   if(type==='fight'||type==='elite'){const g=GROUPS[R.r][type]||GROUPS[R.r].fight;n.foes=[...pickOne(s,g)];}
-   if(type==='event')n.event=pickOne(s,EVENTS).id;
+   if(type==='fight'||type==='elite'){const g=GROUPS[R.r][type]||GROUPS[R.r].fight;n.foes=[...fresh(g,x=>x.join('+'))];}
+   if(type==='event')n.event=fresh(EVENTS,x=>x.id).id;
    return n;
   });
  });
@@ -6030,7 +6032,7 @@ let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true
 const saveCfg=()=>save(CFG,cfg);
 // v2: ses ve müzik varsayılan açık; eski kayıtlarda bir kez açılır, sonra oyuncunun tercihi korunur.
 if(cfg.v!==2){cfg.sound=true;cfg.music=true;cfg.v=2;saveCfg();}
-let mapSel=-1,urlSeed=null;try{const q=new URLSearchParams(location.search).get('seed');if(q&&/^-?\d{1,10}$/.test(q))urlSeed=Number(q)|0;}catch{}
+let mapSel=-1,urlSeed=null,mapScrollKey='';try{const q=new URLSearchParams(location.search).get('seed');if(q&&/^-?\d{1,10}$/.test(q))urlSeed=Number(q)|0;}catch{}
 let s=read(KEY)||fresh();try{for(const u of s.party||[])if(C[u.id])u.name=C[u.id][0];}catch{}
 let selected='', skill=-1, target='', pending=null, locked=false, showHint=false;
 const statusNames={poison:'Zehir',wet:'Islak',frozen:'Donmuş',chill:'Soğumuş',mark:'İşaret',trap:'Tuzak',curse:'Lanet',hot:'İyileşme',burn:'Yanık',totem:'Totem'};
@@ -6546,9 +6548,11 @@ function renderInner(){
  document.body.dataset.screen=s.screen;SFX.ambient(cfg.sound&&!cfg.music,Math.min(s.step||0,3));
  $('#top').innerHTML=topBar();
  $('#plates').innerHTML=plates();
+ const prevMap=document.querySelector('#panel .mapwrap:not(.mini)'),prevTop=prevMap?prevMap.scrollTop:null;
  $('#panel').innerHTML=panel();
  for(const [i,d] of [...document.querySelectorAll('#panel details')].entries())d.open=!!open[i];
- const mw=document.querySelector('#panel .mapwrap:not(.mini)');if(mw){const h=mw.querySelector('.here');if(h)mw.scrollTop=Math.max(0,h.offsetTop-mw.clientHeight+110);}
+ // Harita yalnızca yeni bir sıraya geçince kendini kaydırır; oyuncu yukarı bakarken dokunuşla geri zıplamaz.
+ const mw=document.querySelector('#panel .mapwrap:not(.mini)');if(mw){const k=s.seed+'/'+s.row;if(prevTop!=null&&mapScrollKey===k){mw.style.scrollBehavior='auto';mw.scrollTop=prevTop;mw.style.scrollBehavior='';}else{const h=mw.querySelector('.here');if(h)mw.scrollTop=Math.max(0,h.offsetTop-mw.clientHeight+110);mapScrollKey=k;}}
  Scene3D.sync(sceneView());placePlates();if(!playing)toast();
 }
 function clearSelection(){selected='';skill=-1;target='';pending=null;}
