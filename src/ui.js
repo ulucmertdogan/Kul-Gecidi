@@ -39,12 +39,26 @@ function say(key,text,who){
  sayChain=sayChain.then(()=>new Promise(done=>{
   const p=Scene3D.project(key,'top');if(!p){done();return;}
   const el=document.createElement('div');el.className='say';el.innerHTML='<b>'+who+'</b>'+text;
-  $('#fx').append(el);const st=$('#stage').clientWidth,w=el.offsetWidth;
-  el.style.left=Math.max(8+w/2,Math.min(st-8-w/2,p.x))+'px';el.style.top=Math.max(el.offsetHeight+46,p.y-6)+'px';
+  $('#fx').append(el);placeSay(el,p);
   const ms=Math.max(2400,text.length*55)/(fast?1.8:1);
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();done();},220);},ms);
  }));
  return sayChain;
+}
+// Balonu niyet kartlarının ve can plakalarının üstüne binmeyecek en yakın yere koyar.
+function placeSay(el,p){
+ const stage=$('#stage'),sr=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,w=el.offsetWidth,h=el.offsetHeight;
+ const boxes=[...document.querySelectorAll('#plates .plate,#banner.show,#toast.show')].map(x=>{const r=x.getBoundingClientRect();return [r.left-sr.left-4,r.top-sr.top-4,r.right-sr.left+4,r.bottom-sr.top+4];});
+ const hit=(x,y)=>boxes.reduce((a,[l,t,r,b])=>a+Math.max(0,Math.min(r,x+w)-Math.max(l,x))*Math.max(0,Math.min(b,y+h)-Math.max(t,y)),0);
+ let best=null;
+ for(let dy=0;dy<=H;dy+=12)for(const sgn of dy?[-1,1]:[-1])for(let dx=0;dx<=W;dx+=16)for(const sx of dx?[-1,1]:[1]){
+  const x=Math.max(6,Math.min(W-6-w,p.x-w/2+sx*dx)),y=Math.max(6,Math.min(H-6-h,p.y-12-h+sgn*dy));
+  const cost=hit(x,y)*50+Math.hypot(x+w/2-p.x,y+h-p.y);
+  if(!best||cost<best[0])best=[cost,x,y];
+  if(best[0]<dx+dy+40&&hit(best[1],best[2])===0)break;
+ }
+ const [,x,y]=best;el.style.left=x+'px';el.style.top=y+'px';
+ const ax=p.x-x;el.classList.toggle('free',!(Math.abs(y+h+12-p.y)<14&&ax>14&&ax<w-14));el.style.setProperty('--ax',Math.max(14,Math.min(w-14,ax))+'px');
 }
 const heroSay=(id,text)=>say('h:'+id,text,C[id][0]);
 const foeSay=(id,text)=>say('e:'+id,text,FOES[id][0]);

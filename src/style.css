@@ -202,11 +202,11 @@ svg.links line.next{stroke:#fff3d0;stroke-width:3;stroke-dasharray:6 6;animation
 #ozan .embers i:nth-child(1){left:6%;animation-delay:0s}#ozan .embers i:nth-child(2){left:14%;animation-delay:1.1s}#ozan .embers i:nth-child(3){left:22%;animation-delay:2.6s}#ozan .embers i:nth-child(4){left:31%;animation-delay:.6s}#ozan .embers i:nth-child(5){left:39%;animation-delay:3.4s}#ozan .embers i:nth-child(6){left:46%;animation-delay:1.8s}#ozan .embers i:nth-child(7){left:53%;animation-delay:4.2s}#ozan .embers i:nth-child(8){left:61%;animation-delay:.3s}#ozan .embers i:nth-child(9){left:68%;animation-delay:2.2s}#ozan .embers i:nth-child(10){left:75%;animation-delay:5s}#ozan .embers i:nth-child(11){left:82%;animation-delay:1.4s}#ozan .embers i:nth-child(12){left:88%;animation-delay:3.8s}#ozan .embers i:nth-child(13){left:94%;animation-delay:2.9s}#ozan .embers i:nth-child(14){left:50%;animation-delay:5.6s}
 @keyframes ember{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(18px,-105vh);opacity:0}}
 @keyframes ozpulse{50%{opacity:.4}}
-.say{position:absolute;z-index:4;transform:translate(-50%,-100%);max-width:min(240px,78%);padding:7px 10px 8px;border-radius:10px;background:#140d09ee;border:1px solid #b07a46;color:#fff1da;font:500 13px/1.35 Georgia,serif;font-style:italic;box-shadow:0 4px 14px #000a;pointer-events:none;animation:sayin .22s ease-out}
+.say{position:absolute;z-index:4;max-width:min(240px,78%);padding:7px 10px 8px;border-radius:10px;background:#140d09ee;border:1px solid #b07a46;color:#fff1da;font:500 13px/1.35 Georgia,serif;font-style:italic;box-shadow:0 4px 14px #000a;pointer-events:none;animation:sayin .22s ease-out}
 .say b{display:block;margin-bottom:2px;font:700 10px/1.2 system-ui;font-style:normal;letter-spacing:.08em;color:#e0a868;text-transform:uppercase}
-.say::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:inherit;border:inherit;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.say::after{content:'';position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;background:inherit;border:inherit;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}.say.free::after{display:none}
 .say.out{opacity:0;transition:opacity .2s}
-@keyframes sayin{from{opacity:0;transform:translate(-50%,-92%)}}
+@keyframes sayin{from{opacity:0;transform:translateY(6px)}}
 details.lore{margin:10px 0 4px}details.lore p{margin:8px 0;font-size:13px;line-height:1.4}details.lore .parts{display:block;margin-top:3px}details.lore .parts i{display:block;color:#e8cfa8;font-family:Georgia,serif}
 body.calm #ozan .embers,body.calm .say{animation:none}
 @media (prefers-reduced-motion:reduce){#ozan .embers{display:none}.say,#ozan.full .tap{animation:none}}
