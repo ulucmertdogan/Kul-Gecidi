@@ -7,7 +7,7 @@ const $=q=>document.querySelector(q);
 function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
 const CFG='kul-gecidi-ayar';const cfg=Object.assign({music:true,sound:true,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
-let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true,gongOn=false;
+let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true,gongOn=false,splash=true;
 const saveCfg=()=>save(CFG,cfg);
 // v2: ses ve müzik varsayılan açık; eski kayıtlarda bir kez açılır, sonra oyuncunun tercihi korunur.
 if(cfg.v!==2){cfg.sound=true;cfg.music=true;cfg.v=2;saveCfg();}
@@ -139,7 +139,7 @@ const MUSIC=(()=>{
 })();
 function musicState(){
  if(!cfg.sound||!cfg.music)return MUSIC.set('',0,0);
- if(menu==='title')return MUSIC.set('title',3,0);
+ if(menu==='title')return MUSIC.set(splash?'':'title',3,0);
  const r=Math.min(s.step||0,3);
  if(s.screen==='battle'||s.screen==='loss'&&s.enemies){const nt=s.map&&node(s).type,boss=nt==='boss';const heavy=(s.enemies||[]).some(e=>e.hp&&e.intent?.big&&!e.intent.cancel);return MUSIC.set(boss?'boss':nt==='elite'?'elite':'battle',r,heavy);}
  if(s.screen==='roster')return MUSIC.set('explore',0,0);
@@ -388,6 +388,7 @@ function clearSelection(){selected='';skill=-1;target='';pending=null;}
 function commit(){save(KEY,s);render();}
 function handle(cmd,id,button){
  switch(cmd){
+  case 'begin':begin();return;
   case 'mute':cfg.sound=!cfg.sound;saveCfg();if(cfg.sound){SFX.ctx().resume?.();tone('click');}render();return;
   case 'fast':fast=cfg.fast=!fast;saveCfg();Scene3D.setSpeed(fast?2.6:1);tone('click');render();return;
   case 'toggle':{
@@ -492,18 +493,30 @@ function renderTitle(){
  }else if(titleView==='help'){
   inner='<h3>Nasıl oynanır</h3><ol class="how"><li><b>Kadro:</b> dört kahraman seç. Ön saf yakın dövüşe girer, arka saf menzilli ve destekle oynar.</li><li><b>Niyeti oku:</b> düşmanın üstündeki kart hedefi ve hasarı söyler. Kırmızı iz ağır saldırının kime geleceğini gösterir.</li><li><b>Hamle:</b> kahraman → yetenek → hedef → önizlemeyi oku → Onayla. Her kahraman turda bir kez oynar.</li><li><b>Kombolar:</b> Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet anlık tik verir. Yosun Dikişi → Yemin Duvarı kalkanı büyütür.</li><li><b>Sefer:</b> iki savaş, yol ayrımı, Kırık Kule ve Kor Çanı. Her zaferden sonra bir ödül seç.</li></ol>'+btn('Geri','view/main','class="big"');
  }
+ if(splash){
+  const ic=document.querySelector('link[rel=apple-touch-icon]')?.href||'';
+  const sh='<button type="button" class="splash" data-do="begin" aria-label="Başlamak için dokun">'+(ic?'<img src="'+ic+'" alt="">':'')+'<b>Kül Geçidi</b><span>Başlamak için dokun</span></button>';
+  if($('#title').dataset.h!==sh){$('#title').innerHTML=sh;$('#title').dataset.h=sh;}
+  Scene3D.sync({title:true,region:3,heroes:[],foes:[{id:'bell',row:'f',hp:1,heavy:false}]});return;
+ }
  const html=btn(cfg.sound?'🔊':'🔇','mute','class="icon titlemute" aria-label="Sesi '+(cfg.sound?'kapat':'aç')+'"')+'<div class="logo'+(intro?' intro':'')+'"><h1>Kül Geçidi</h1><p>Dört kahraman. Kül ormanının ardında Kor Çanı.</p></div><div class="menu'+(intro?' intro':'')+'">'+inner +'</div><p class="skip'+(intro?'':' gone')+'">Geçmek için dokun</p>';
  if($('#title').dataset.h!==html){$('#title').innerHTML=html;$('#title').dataset.h=html;}
  Scene3D.sync({title:true,region:3,heroes:[],foes:[{id:'bell',row:'f',hp:1,heavy:gongOn}]});
  SFX.ambient(cfg.sound&&!cfg.music,3);
 }
 setInterval(()=>{
- if(menu!=='title'||document.hidden)return;
+ if(menu!=='title'||splash||document.hidden)return;
  gongOn=true;tone('gong');Scene3D.shakeIt(.12);render();setTimeout(()=>{gongOn=false;if(menu==='title')render();},1900);
 },7000);
-setTimeout(()=>{if(menu==='title'){gongOn=true;tone('gong');render();setTimeout(()=>{gongOn=false;if(menu==='title')render();},1900);}},1300);
-setTimeout(()=>{if(intro){intro=false;if(menu==='title')render();}},3600);
-$('#stage').addEventListener('pointerdown',()=>{if(menu==='title'&&intro){intro=false;render();}},true);
+// Açılış: tek dokunuşla ses açılır, sinema ve müzik birlikte başlar (tarayıcılar dokunuştan önce ses çalmaya izin vermez).
+function begin(){
+ if(!splash)return;splash=false;intro=true;
+ try{if(cfg.sound){const c=SFX.ctx();if(c.state!=='running')c.resume();}}catch{}
+ Scene3D.restartTitle();render();
+ setTimeout(()=>{if(menu==='title'&&!splash){gongOn=true;tone('gong');Scene3D.shakeIt(.15);render();setTimeout(()=>{gongOn=false;if(menu==='title')render();},1900);}},1300);
+ setTimeout(()=>{if(intro){intro=false;if(menu==='title')render();}},3600);
+}
+$('#stage').addEventListener('pointerdown',()=>{if(menu==='title'&&!splash&&intro){intro=false;render();}},true);
 // iOS: ses ancak bir dokunuştan sonra başlayabilir; ilk dokunuşta bağlamı aç ve müziği başlat.
 document.addEventListener('pointerdown',()=>{if(!cfg.sound)return;try{const c=SFX.ctx();if(c.state!=='running')c.resume();}catch{}try{musicState();}catch{}},true);
 /* ---------- oynatma katmanı: motor anında çözer, sahne sırayla gösterir ---------- */

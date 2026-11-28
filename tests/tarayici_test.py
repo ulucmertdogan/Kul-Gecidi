@@ -15,6 +15,7 @@ with sync_playwright() as p:
     pg.goto(html); pg.evaluate('localStorage.clear()'); pg.goto(html); pg.wait_for_timeout(500)
     c=lambda q: pg.evaluate("q=>{const b=document.querySelector('[data-do=\"'+q+'\"]');if(!b||b.disabled)return false;b.click();return true}",q)
     idle=lambda: pg.wait_for_function('()=>!playing',timeout=60000)
+    c('begin'); pg.wait_for_timeout(300)
     c('new'); pg.wait_for_timeout(200)
     if not os.environ.get('NORMAL'): c('fast')
     if team:

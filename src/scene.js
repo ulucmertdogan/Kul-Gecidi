@@ -769,5 +769,5 @@ const Scene3D=(()=>{
   for(;k<trailDots.length;k++)trailDots[k].visible=false;
  }
  let clockT=0;
- return {quality:()=>quality,setCalm:v=>{calmSet=v;},setSpeed:v=>{speed=v;},projectile,burst,shieldFx,leaves,focus,cam:(p,l)=>{camBase.set(...p);camLook.set(...l);camPos.copy(camBase);lookPos.copy(camLook);},init,sync,project,pick,play,shakeIt:n=>{if(!RM.matches)shake=Math.max(shake,n);},has3d:()=>!!renderer,units};
+ return {restartTitle:()=>{titleT=0;},quality:()=>quality,setCalm:v=>{calmSet=v;},setSpeed:v=>{speed=v;},projectile,burst,shieldFx,leaves,focus,cam:(p,l)=>{camBase.set(...p);camLook.set(...l);camPos.copy(camBase);lookPos.copy(camLook);},init,sync,project,pick,play,shakeIt:n=>{if(!RM.matches)shake=Math.max(shake,n);},has3d:()=>!!renderer,units};
 })();
