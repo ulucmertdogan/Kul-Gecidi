@@ -37,3 +37,13 @@ Dört kahraman seç, kül ormanından geç ve Kor Çanı’nı sustur. Tek oyunc
 | Yeni düşmanlar | Taş Böceği (8 kalkanla başlar), Kule Okçusu (arka safa, 3 turda bir ağır atış), Kor Elçisi (her tur en yaralı müttefikine +6). |
 | Ölçek | Perde başına düşman canı ×1,2 / ×1,3 / ×1,4 ve normal hasar +1 / +2 / +3 (ağır saldırıda iki katı). İlk perde ve ilk savaş değişmez. |
 | Paylaşım | Sonuç ekranında harita kodu, Paylaş düğmesi (`?seed=` bağlantısı) ve "Aynı haritayla yeniden". |
+
+## Görsel ve müzik (ozellik/muzik-ve-gorsel)
+
+| Konu | Uygulama |
+|---|---|
+| Netlik | Piksel oranı 2,5'e kadar, MSAA'lı görüntü hedefi. Kare hızı düşerse kalite kendiliğinden düşer: 1,5 → 1, en düşükte bloom, kontur ve gölge kapanır. |
+| Işık | UnrealBloom ile kor, büyü, göz ve mangal ışıkları parlar. Gölge haritası 2048. |
+| Doku | Taş, ahşap ve toprak için kodla üretilen renk ve kabartma dokuları. |
+| Modeller | Karakterlerde kapsül uzuvlar, pürüzsüz gölgelendirme ve ters gövde kontur. Kor Çanı ve Taş Nöbetçi bilinçli olarak köşeli kaldı. Çevre low-poly. |
+| Müzik | Açılış ve boss: ElevenLabs ile üretilmiş, Anadolu çalgılı orkestra parçaları (ney, bağlama, kemençe, davul), 58,5 sn dikişsiz döngü. Diğer ekranlarda Hicaz makamında tepkili kod müziği: keşifte ney ve bağlama; savaşta düm-tek davul; ağır saldırı hazırlanırken gerilim artar. Ayarlar'da ayrı "Müzik" anahtarı var. |
