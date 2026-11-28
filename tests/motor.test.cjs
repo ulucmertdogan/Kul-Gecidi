@@ -173,4 +173,7 @@ assert(html.includes('rel="apple-touch-icon"')&&html.includes('rel="icon"'));
 assert(!/<script[^>]+src=|<link[^>]+stylesheet|https?:\/\/(?!github\.com\/mrdoob)[^"' ]+\.(js|css|png|woff)/.test(html),'dış bağımlılık yok');
 assert(html.length<4*1024*1024,'tek dosya 4 MB altında');
 for(const t of ['Devam et','Yeni sefer','Ayarlar','Nasıl oynanır','Hareketi azalt','Hızlı animasyon','ÖLÜMCÜL'])assert(ui.includes(t),t);
+assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js authors'),'three.js MIT lisans metni oyunda olmalı');
+{const c2=vm.createContext({});vm.runInContext(rules+';globalThis.R=roster(Object.keys(C));',c2);for(const u of c2.R)assert(!/^(Warrior|Paladin|Druid|Hunter|Warlock|Mage|Shaman|Rogue)$/.test(u.name),'görünen ad Türkçe olmalı: '+u.name);}
+console.log('Lisans metni mevcut; kahramanların görünen adları Türkçe unvanlar.');
 console.log('Tek dosya: '+(html.length/1024).toFixed(0)+' KB, dış bağlantı yok, menü ve ayar metinleri mevcut.');

@@ -8,8 +8,8 @@ const C={
  Warlock:['Kül Dokuyan','Arka saf / bedel ve lanet','b',38,'#d399dc','◈',A('Damar Koru','blood','range',20,1,'20 hasar vermek için 4 can harcar. En az 5 can gerekir.'),A('İs Mührü','curse','range',5,0,'Düşman aşaması başında 2 × 5 hasar. İşaretliyse hemen +5.')],
  Mage:['Kırağı Yazarı','Arka saf / kontrol ve hasar','b',36,'#9dd9ee','✦',A('Dondur','freeze','range',5,1,'5 hasar. Islak tüketilir ve Donmuş olur. Diğer hedefler Soğur ve normal vuruşları 3 azalır.'),A('Cam Yağmuru','damage','range',17,1,'17 menzilli hasar.')],
  Shaman:['Yağmur Çağıran','Arka saf / Islak ve totem','b',39,'#71d6bc','ϟ',A('Çiy Çağrısı','wet','range',4,1,'4 hasar ve Islak. Dondur ile birleşir.'),A('Yankı Kazığı','totem','ally',6,1,'Bir müttefikin bu turdaki ilk doğrudan vuruşuna +6 hasar.')],
- Paladin:['Şafak Muhafızı','Ön saf / kalkan ve arındırma','f',44,'#ffcc75','◆',A('Yemin Duvarı','shield','ally',14,1,'14 Paladin kalkanı. Druid ile tavan 18.'),A('Gün Işığı','clean','ally',10,1,'10 can iyileştirir ve Yanık etkisini temizler.')],
- Druid:['Kök Bekçisi','Ön saf / bakım ve dayanıklılık','f',43,'#a5ce83','❧',A('Yosun Dikişi','hot','ally',7,1,'Sonraki iki oyuncu turu başında 7 can. Aktif Paladin kalkanı en fazla +3, tavan 18.'),A('Kabuk Postu','bark','self',12,1,'Kendisine 12 kalkan ve 5 can verir.')],
+ Paladin:['Şafak Muhafızı','Ön saf / kalkan ve arındırma','f',44,'#ffcc75','◆',A('Yemin Duvarı','shield','ally',14,1,'14 Muhafız kalkanı. Kök Bekçisi ile tavan 18.'),A('Gün Işığı','clean','ally',10,1,'10 can iyileştirir ve Yanık etkisini temizler.')],
+ Druid:['Kök Bekçisi','Ön saf / bakım ve dayanıklılık','f',43,'#a5ce83','❧',A('Yosun Dikişi','hot','ally',7,1,'Sonraki iki oyuncu turu başında 7 can. Aktif Muhafız kalkanı en fazla +3, tavan 18.'),A('Kabuk Postu','bark','self',12,1,'Kendisine 12 kalkan ve 5 can verir.')],
  Rogue:['Kül Gölgesi','Arka saf / zehir ve suikast','b',35,'#b7b2d6','†',A('Zehirli Hançer','poison','range',6,1,'6 hasar ve 3 tur Zehir: her düşman aşaması başında 3 hasar.'),A('Gölgeden Vuruş','execute','range',9,2,'9 hasar. Hedef İşaretliyse ya da canı yarının altındaysa iki kat.')]
 };
 const RECOMMENDED=['Shaman','Mage','Warrior','Paladin'];
@@ -44,7 +44,7 @@ const UPGRADES={
  Warlock:[['k0',0,{cost:2},'Damar Koru+','20 hasar için yalnızca 2 can harcar.'],['k1',1,{power:7},'İs Mührü+','Düşman aşaması başında 2 × 7 hasar. İşaretliyse hemen +7.']],
  Mage:[['m0',0,{power:9},'Dondur+','9 hasar. Islak tüketilir ve Donmuş olur, diğer hedefler Soğur.'],['m1',1,{power:21},'Cam Yağmuru+','21 menzilli hasar.']],
  Shaman:[['s0',0,{power:8},'Çiy Çağrısı+','8 hasar ve Islak.'],['s1',1,{power:9},'Yankı Kazığı+','Müttefikin bu turdaki ilk doğrudan vuruşuna +9.']],
- Paladin:[['p0',0,{power:17},'Yemin Duvarı+','17 Paladin kalkanı. Tavan 18.'],['p1',1,{power:15},'Gün Işığı+','15 can iyileştirir ve Yanık’ı temizler.']],
+ Paladin:[['p0',0,{power:17},'Yemin Duvarı+','17 Muhafız kalkanı. Tavan 18.'],['p1',1,{power:15},'Gün Işığı+','15 can iyileştirir ve Yanık’ı temizler.']],
  Druid:[['d0',0,{ticks:3},'Yosun Dikişi+','Sonraki üç oyuncu turu başında 7 can.'],['d1',1,{power:16},'Kabuk Postu+','Kendisine 16 kalkan ve 5 can.']],
  Rogue:[['r0',0,{dot:5},'Zehirli Hançer+','6 hasar ve 3 tur Zehir: her düşman aşaması başında 5 hasar.'],['r1',1,{power:12},'Gölgeden Vuruş+','12 hasar. İşaretli ya da yarı canın altındaki hedefe iki kat.']]
 };
@@ -93,7 +93,7 @@ function rand(s){let t=(s.rng=(s.rng+0x6D2B79F5)|0);t=Math.imul(t^(t>>>15),t|1);
 function pickOne(s,list){return list[Math.floor(rand(s)*list.length)];}
 function shuffle(s,list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function roster(ids){
- return ids.map(id=>({id,name:id,row:C[id][2],hp:C[id][3],max:C[id][3],st:{},cd:{},shield:0,pal:0,acted:false,up:[]}));
+ return ids.map(id=>({id,name:C[id][0],row:C[id][2],hp:C[id][3],max:C[id][3],st:{},cd:{},shield:0,pal:0,acted:false,up:[]}));
 }
 function buildMap(s){
  const rows=ROWS.map((R,ri)=>{
@@ -233,7 +233,7 @@ function act(s,aId,k,targetId,serial){
  }else{
   switch(b.kind){
    case 'guard':t.shield=Math.max(t.shield,b.power);log(s,t.name+' · '+b.power+' siper kalkanı.','shield');break;
-   case 'shield':t.pal=Math.max(t.pal,Math.min(RULE.shieldCap,b.power));log(s,t.name+' · '+t.pal+' Paladin kalkanı.','shield');break;
+   case 'shield':t.pal=Math.max(t.pal,Math.min(RULE.shieldCap,b.power));log(s,t.name+' · '+t.pal+' Muhafız kalkanı.','shield');break;
    case 'clean':delete st.burn;log(s,t.name+' · +'+heal(t,b.power+moss)+' can, Yanık temizlendi.','heal');break;
    case 'hot':st.hot={left:b.ticks||RULE.healTicks,power:b.power};log(s,t.name+' · iyileştirme tikleri hazır.','heal');break;
    case 'bark':t.shield=Math.max(t.shield,b.power);log(s,t.name+' · '+b.power+' kabuk kalkanı, +'+heal(t,RULE.barkHeal+moss)+' can.','shield');break;
@@ -306,7 +306,7 @@ function offerRelic(s,second){
 function offerLabel(o){
  if(o.kind==='relic')return RELICS[o.id];
  if(o.kind==='heal')return ['Kül Merhemi','Yaşayan kahramanlara +12 can.'];
- const x=UPGRADES[o.hero].find(y=>y[0]===o.id);return [x[3],o.hero+' · '+x[4]];
+ const x=UPGRADES[o.hero].find(y=>y[0]===o.id);return [x[3],C[o.hero][0]+' · '+x[4]];
 }
 function applyOffer(s,o){
  if(o.kind==='heal'){alive(s.party).forEach(u=>heal(u,12+(s.bonus.moss||0)));s.rewards.push('Kül Merhemi');return;}
