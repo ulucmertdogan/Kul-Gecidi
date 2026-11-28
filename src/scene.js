@@ -279,7 +279,18 @@ const Scene3D=(()=>{
    for(const [x,y,r] of [[0,0,.2],[.18,-.02,.15],[-.18,-.03,.15],[.08,.1,.13]])part(cloud,new T.SphereGeometry(r,8,6),cm,[x,y,0]).castShadow=false;
    const drops=[];for(let k=0;k<4;k++){const d=part(cloud,B(.015,.08,.015),M('#8adcff',{e:'#4ab8ff',ei:1.5}),[(k-1.5)*.1,-.2,0]);d.castShadow=false;drops.push(d);}
    g.userData.cloud={c:cloud,drops};
-   return {g,h:2.4,glow:[eye,orb.material],tone:'sevimli'};}
+   return {g,h:2.4,glow:[eye,orb.material],tone:'sevimli'};},
+  Rogue(){ // sert/çevik · kapüşon, yarım maske, çift hançer, uçuşan atkı
+   const cloak=M('#2a2838'),dark=M('#18161f'),steel=M('#c8ccd8',{m:.8,r:.25}),eye=M('#e8dcff',{e:'#a07aff',ei:2.8}),poison=M('#b8ff7a',{e:'#6adf2a',ei:2});
+   const {g,rig}=humanoid({cloth:'#34324a',trim:'#b7b2d6',bulk:.84,leg:.76,head:.92,legc:'#22202c',boot:'#141218'});
+   part(rig.torso,B(.5,.36,.34),M('#4a3a30'),[0,.48,0],[0,0,.5]);
+   part(rig.head,Co(.27,.55,7),cloak,[0,.29,-.05],[-.1,0,0]);part(rig.head,B(.36,.14,.12),dark,[0,.08,.14]);
+   for(const sx of [-1,1])part(rig.head,B(.08,.025,.02),eye,[sx*.07,.19,.2],[0,0,sx*-.2]);
+   const sc=grp(rig.torso,[.1,.68,-.18]);part(sc,B(.16,.7,.03),M('#7a3a4a',{ds:true}),[.1,-.3,-.05],[.5,.3,-.5]);
+   for(const [arm,sx] of [[rig.armL,-1],[rig.armR,1]]){const d=grp(arm,[0,-.56,.08],[1.3,0,sx*.2]);part(d,B(.05,.08,.05),M('#3a2a20'),[0,0,0]);part(d,B(.06,.04,.14),steel,[0,.04,0]);part(d,Co(.05,.46,4),steel,[0,.3,0]);part(d,B(.012,.3,.012),poison,[0,.26,.03]).castShadow=false;}
+   cape(rig.torso,.62,1.1,'#22202c',[0,.72,-.24]);
+   glow(rig.head,'#a07aff',.45,[0,.19,.26],.6);
+   return {g,h:2.2,glow:[eye,poison],tone:'sert'};}
  };
  const FOE={
   stone(){ // sert
@@ -386,13 +397,44 @@ const Scene3D=(()=>{
    for(const sx of [-1,1])part(rig.head,Ic(.045,0),eye,[sx*.075,-.02,.24]);
    for(const sx of [-1,1]){const a=grp(rig.body,[sx*.36,1.5,0],[0,0,sx*-.75]);part(a,Co(.1,.85,4),robe,[0,-.42,0],[Math.PI,0,0]);for(let k=0;k<3;k++)part(a,Co(.015,.2,3),M('#d8ccdf'),[(k-1)*.04,-.9,0],[Math.PI,0,0]);rig[sx<0?'armL':'armR']=a;}
    glow(rig.body,'#c0a0ff',2,[0,1.2,0],.35);
-   g.userData.float=.4;return {g,h:2.6,rig,glow:[eye]};}
+   g.userData.float=.4;return {g,h:2.6,rig,glow:[eye]};},
+  beetle(){ // sert · zırhlı taş böceği
+   const g=new T.Group(),rig={};rig.body=grp(g,[0,.45,0]);
+   const plate=M('#7a6e60',{r:.6}),dk=M('#3e362e'),rune=M('#ffd08a',{e:'#ff9a3a',ei:2.2});
+   part(rig.body,new T.SphereGeometry(.7,10,6,0,Math.PI*2,0,Math.PI/2),plate,[0,0,-.1],[0,0,0],[1,.8,1.3]);
+   for(let k=0;k<3;k++)part(rig.body,B(1.2-k*.15,.08,.12),dk,[0,.32+k*.12,-.5+k*.35],[-.3+k*.3,0,0]);
+   part(rig.body,B(.04,.5,.04),rune,[0,.5,.1],[Math.PI/2.2,0,0]).castShadow=false;
+   rig.head=grp(rig.body,[0,.08,.75]);part(rig.head,Do(.3),dk,[0,0,0],[0,0,0],[1.1,.8,1]);part(rig.head,Co(.09,.55,5),M('#d8ccb0'),[0,.22,.18],[1.1,0,0]);
+   for(const sx of [-1,1])part(rig.head,Ic(.05,0),rune,[sx*.14,.06,.24]);
+   rig.legs=[];for(const sx of [-1,1])for(let k=0;k<3;k++){const l=grp(rig.body,[sx*.55,-.05,.35-k*.4],[0,0,sx*-.6]);part(l,Cy(.04,.06,.6,4),dk,[0,-.28,0]);l.userData.k=k+(sx>0?3:0);rig.legs.push(l);}
+   glow(rig.head,'#ffa040',.7,[0,.06,.3],.5);
+   return {g,h:1.6,rig,glow:[rune]};},
+  archer(){ // sert · kule okçusu, uzun yay
+   const g=new T.Group(),rig={};
+   const {g:hg,rig:hr}=humanoid({cloth:'#4a3a5a',trim:'#c8b0e0',bulk:.85,leg:.82,head:.9,skin:'#cfc6d8',legc:'#2a2232'});g.add(hg);Object.assign(rig,hr);
+   part(rig.head,Co(.26,.6,7),M('#2e2438'),[0,.3,-.04]);part(rig.head,Ic(.18,0),M('#120c16'),[0,.12,.06]);
+   const eye=M('#f0d8ff',{e:'#c07aff',ei:2.6});for(const sx of [-1,1])part(rig.head,Ic(.03,0),eye,[sx*.06,.14,.22]);
+   const bow=grp(rig.armL,[-.02,-.5,.14]);part(bow,new T.TorusGeometry(.95,.035,4,18,Math.PI),M('#3a2a3a'),[0,0,0],[0,Math.PI/2,Math.PI/2]);part(bow,Cy(.006,.006,1.9,3),M('#e8dcff',{e:'#9a6aff',ei:1}),[0,0,0]);
+   const q=grp(rig.torso,[.16,.5,-.22],[0,0,-.3]);part(q,Cy(.08,.07,.66,6),M('#2a1e2a'),[0,0,0]);for(let k=0;k<4;k++)part(q,Co(.03,.16,3),M('#c07aff',{e:'#8a3aff',ei:1.6}),[(k-1.5)*.035,.42,0]);
+   cape(rig.torso,.7,1.3,'#2e2438',[0,.72,-.22]);
+   return {g,h:2.35,rig,glow:[eye]};},
+  envoy(){ // sert · kor elçisi, buhurdan taşıyan rahip
+   const g=new T.Group(),rig={};rig.body=grp(g,[0,.3,0]);
+   const robe=M('#5a1e14'),gold=M('#d8a050',{m:.6,r:.35}),ember=M('#ffc080',{e:'#ff6a1a',ei:2.6});
+   part(rig.body,Co(.55,1.8,8),robe,[0,.9,0]);part(rig.body,Cy(.3,.42,.3,8),gold,[0,1.55,0]);
+   rig.head=grp(rig.body,[0,1.95,0]);part(rig.head,Co(.3,.7,6),M('#3a120c'),[0,.15,0]);part(rig.head,B(.22,.06,.04),ember,[0,.02,.22]);
+   part(rig.head,new T.TorusGeometry(.3,.025,4,16),gold,[0,.45,-.05],[Math.PI/2.4,0,0]);
+   for(const sx of [-1,1]){const a=grp(rig.body,[sx*.4,1.55,0],[0,0,sx*-.5]);part(a,Co(.11,.8,5),robe,[0,-.38,0],[Math.PI,0,0]);rig[sx<0?'armL':'armR']=a;}
+   const cen=grp(rig.armR,[0,-.9,.2]);for(let k=0;k<3;k++)part(cen,Cy(.008,.008,.5,3),gold,[Math.cos(k*2.1)*.08,.25,Math.sin(k*2.1)*.08]);
+   part(cen,Ic(.16,1),gold,[0,0,0]);const core=part(cen,Ic(.1,1),ember,[0,0,0]);glow(cen,'#ff8a3a',1.4,[0,0,0],.8);
+   g.userData.float=.15;
+   return {g,h:2.6,rig,glow:[ember]};}
  };
  function ringMesh(r,w){const m=new T.Mesh(new T.RingGeometry(r,r+w,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,fog:false}));m.rotation.x=-Math.PI/2;m.position.y=.03;return m;}
  function makeUnit(key,id,side){
   const def=side==='h'?HERO[id]:FOE[id];const made=def();const g=made.g;
   const root=new T.Group();root.add(g);
-  const scale=side==='h'?.82:({stone:1.08,root:1,bell:1.1,moth:1.35,mire:1.15,ash:1.15,wolf:1.2,widow:1.25}[id]||1);g.scale.setScalar(scale);
+  const scale=side==='h'?.82:({stone:1.08,root:1,bell:1.1,moth:1.35,mire:1.15,ash:1.15,wolf:1.2,widow:1.25,beetle:1.15,archer:1,envoy:1.05}[id]||1);g.scale.setScalar(scale);
   const r=side==='e'&&id==='bell'?1.5:side==='e'&&(id==='root'||id==='stone')?1:.72;
   const ring=ringMesh(r,.09),warn=ringMesh(r*.75,.16),blob=new T.Mesh(new T.CircleGeometry(r*.9,24),new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.35,depthWrite:false}));
   blob.rotation.x=-Math.PI/2;blob.position.y=.02;root.add(blob,ring,warn);
@@ -464,7 +506,7 @@ const Scene3D=(()=>{
    if(u.g.userData.spin)u.g.userData.spin.rotation.y=t*.9*calm+u.phase;
    if(u.g.userData.cloud){const c=u.g.userData.cloud;c.c.position.y=2.25+Math.sin(t*1.5)*.05*calm;c.drops.forEach((d,i)=>{d.position.y=-.2-((t*(u.act?2.4:1)+i*.27)%1)*.6;d.visible=calm>0||i<2;});}
    if(u.g.userData.crow)u.g.userData.crow.rotation.y=Math.sin(t*.7+u.phase)*.6*calm;
-   if(rig.legs&&u.id==='widow')rig.legs.forEach(l=>l.rotation.x=Math.sin(t*3+l.userData.k)*.08*calm);
+   if(rig.legs&&(u.id==='widow'||u.id==='beetle'))rig.legs.forEach(l=>l.rotation.x=Math.sin(t*3+l.userData.k)*.08*calm);
    if(rig.legs&&u.id==='mire')rig.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*2+i*2)*.25*calm);
    u.flash.material.opacity=0;
    if(u.act){

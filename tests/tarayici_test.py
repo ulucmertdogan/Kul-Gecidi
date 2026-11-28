@@ -22,13 +22,23 @@ with sync_playwright() as p:
     else: c('recommended')
     c('start'); pg.wait_for_timeout(300)
     t0=time.time(); actions=0; overflow=0
-    for guard in range(400):
+    for guard in range(900):
         scr=pg.evaluate('s.screen')
         if scr in('win','loss'): break
         if scr=='reward':
-            c('reward/'+pg.evaluate("REWARDS[s.step][s.step===0?1:0][0]")); pg.wait_for_timeout(200); continue
-        if scr=='path':
-            c('path/safe'); pg.wait_for_timeout(200); continue
+            k=pg.evaluate("(()=>{const lo=s.party.filter(u=>u.hp).reduce((a,u)=>a+u.hp/u.max,0)/4<.55;let i=s.offer.findIndex(o=>o.kind===(lo?'heal':'relic'));return i<0?0:i;})()")
+            c('reward/'+str(k)); pg.wait_for_timeout(150); continue
+        if scr=='map':
+            k=pg.evaluate("(()=>{const ok=choices(s),row=s.map[s.row+1];const lo=s.party.some(u=>!u.hp||u.hp<u.max*.6);const pref=ok.find(i=>row[i].type===(lo?'rest':'event'))??ok.find(i=>row[i].type==='fight')??ok[0];return pref;})()")
+            c('go/'+str(k)); pg.wait_for_timeout(250); continue
+        if scr=='event':
+            k=pg.evaluate("canChoose(s,0)?0:1"); c('ev/'+str(k)); pg.wait_for_timeout(150); continue
+        if scr=='rest':
+            c('rest/heal'); pg.wait_for_timeout(150); continue
+        if scr=='shop':
+            k=pg.evaluate("s.stock.findIndex(o=>!o.sold&&s.kor>=o.price&&o.kind!=='heal')")
+            if k>=0: c('buy/'+str(k))
+            c('leave'); pg.wait_for_timeout(150); continue
         # battle: pick a move via engine
         mv=pg.evaluate('''()=>{
           for(const a of s.party){ if(!a.hp||a.acted)continue;
@@ -46,6 +56,6 @@ with sync_playwright() as p:
         idle(); actions+=1
         sw=pg.evaluate('document.documentElement.scrollWidth')
         if sw>W: overflow+=1
-    res=pg.evaluate("({has3d:Scene3D.has3d(),screen:s.screen,fights:s.fights,rewards:s.rewards,combos:s.combos,party:s.party.map(u=>u.id+' '+u.hp+'/'+u.max),route:s.route})")
+    res=pg.evaluate("({has3d:Scene3D.has3d(),seed:s.seed,screen:s.screen,row:s.row,fights:s.fights,rewards:s.rewards,combos:s.combos,party:s.party.map(u=>u.id+' '+u.hp+'/'+u.max),kor:s.kor})")
     print(json.dumps(res,ensure_ascii=False),'actions',actions,'secs',round(time.time()-t0),'overflow',overflow,'errors',errs[:5])
     b.close()

@@ -124,3 +124,11 @@ body[data-screen=title] #stage::after{background:linear-gradient(#0009,transpare
 #panel{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 body.calm *{animation:none!important;transition:none!important}
 body.calm .menu,body.calm .logo{opacity:1}
+
+/* harita ve teklifler */
+.kind{display:inline-block;font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.08em;padding:1px 6px;border-radius:4px;margin-bottom:3px;background:#3a3026;color:#ffd9a0}
+.k-up{background:#2a4a6a;color:#cfeaff}.k-relic{background:#5a3a1a;color:#ffd08a}.k-heal{background:#2a4a2a;color:#c8ffb0}
+.k-fight{background:#5a2a20;color:#ffc0a8}.k-elite{background:#7a1e14;color:#ffe0d0}.k-event{background:#3a2a5a;color:#e0d0ff}.k-rest{background:#5a3a10;color:#ffe0a0}.k-shop{background:#1e4a40;color:#b8ffe8}.k-route{background:#3a3a3a;color:#eee}.k-boss{background:#a02a10;color:#fff}
+.story{font-family:Georgia,serif;font-size:15px;line-height:1.45;color:#f0e0c8;border-left:3px solid #7a5a3a;padding-left:10px}
+.kor{color:#ffb86a}.party-line{color:var(--muted)}
+.fnum.poison{color:#b8ff7a}.c-poison{background:#9adf5a}
