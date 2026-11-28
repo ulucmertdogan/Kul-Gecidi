@@ -30,7 +30,7 @@ with sync_playwright() as p:
             c('reward/'+str(k)); pg.wait_for_timeout(150); continue
         if scr=='map':
             k=pg.evaluate("(()=>{const ok=choices(s),row=s.map[s.row+1];const lo=s.party.some(u=>!u.hp||u.hp<u.max*.6);const pref=ok.find(i=>row[i].type===(lo?'rest':'event'))??ok.find(i=>row[i].type==='fight')??ok[0];return pref;})()")
-            c('go/'+str(k)); pg.wait_for_timeout(250); continue
+            c('msel/'+str(k)); pg.wait_for_timeout(80); c('go/'+str(k)); pg.wait_for_timeout(250); continue
         if scr=='event':
             k=pg.evaluate("canChoose(s,0)?0:1"); c('ev/'+str(k)); pg.wait_for_timeout(150); continue
         if scr=='rest':
