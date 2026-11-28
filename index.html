@@ -718,7 +718,10 @@ const BOY_PLACES=['forest','tower','bell'];
 function boyPlace(step){return step>=3?'bell':step===2?'tower':'forest';}
 function ozanOpening(b){if(b.epilog)return HIKAYE.openDone;const top=[...BOY_PLACES].reverse().find(p=>b.clue[p]);return HIKAYE.ozan.open[top||'none'];}
 // Yenilgide ozanın düzeltmesi: o yer için iz açılmadıysa açar.
-function ozanLoss(b,step){const p=boyPlace(step);if(!b.clue[p]){b.clue[p]=true;return HIKAYE.ozan.fix[p];}return HIKAYE.ozan.again;}
+// Yenilgide ozanın düzeltmesi: önce düşülen yerin izi, o açıksa sıradaki iz açılır.
+function ozanLoss(b,step){const p=boyPlace(step),n=!b.clue[p]?p:BOY_PLACES.find(x=>!b.clue[x]);if(n){b.clue[n]=true;return HIKAYE.ozan.fix[n];}return HIKAYE.ozan.again;}
+// Zaferde de sıradaki iz açılır; kazanan oyuncu da hikâyenin tamamını görür (sonraki açılışta).
+function boyWin(b){const n=BOY_PLACES.find(x=>!b.clue[x]);if(n)b.clue[n]=true;return n||null;}
 function eventText(b,id,fallback){if(id==='hunter')return b.clue.forest?HIKAYE.events.hunterClue:HIKAYE.events.hunter;return HIKAYE.events[id]||fallback;}
 // Bir anda (perde 0/1/2) kadrodaki kahramanların açılacak parçaları: [[id, metin]]
 function heroBeats(b,ids,act){
@@ -6134,7 +6137,7 @@ async function finale(){
  await ozan(HIKAYE.final.silence);
  for(const [id,v] of finalVoices(s.party.map(u=>u.id)))await ozan(v,'ÇANIN İÇİNDEN'+(id?' · '+C[id][0].toLocaleUpperCase('tr'):''));
  const r=await choose();
- const texts=finishBoy(boy,r.end,r.hero,r.hero?C[r.hero][0]:'');saveBoy();
+ const texts=finishBoy(boy,r.end,r.hero,r.hero?C[r.hero][0]:'');boyWin(boy);saveBoy();
  for(const x of texts)await ozan(x);
 }
 async function pieceBanner(){banner('Çan Parçası',pieceCount(boy)+'/3 · seferler boyunca kalır','combo');tone('combo');await wait(1800);}

@@ -178,15 +178,16 @@ assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js author
 {const c2=vm.createContext({});vm.runInContext(rules+';globalThis.R=roster(Object.keys(C));',c2);for(const u of c2.R)assert(!/^(Warrior|Paladin|Druid|Hunter|Warlock|Mage|Shaman|Rogue)$/.test(u.name),'görünen ad Türkçe olmalı: '+u.name);}
 // Hikâye: metinler kısa, ozan her izi bir kez açar, kahraman parçaları bir kez gelir, motora dokunmaz.
 {
- const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.VG=VOICE_GROUPS;globalThis.VK=voiceKey;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText,addPiece,pieceCount,finishBoy,finalVoices};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
+ const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.VG=VOICE_GROUPS;globalThis.VK=voiceKey;globalThis.F={boyNew,boyWin,ozanLoss,ozanOpening,heroBeats,heroLore,eventText,addPiece,pieceCount,finishBoy,finalVoices};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
  const H=c3.H,F=c3.F,lines=[];
  const walk=x=>typeof x==='string'?lines.push(x):x&&Object.values(x).forEach(walk);walk(H);
  for(const l of lines){const n=(l.match(/[.!?](?=\s|”|$)/g)||[]).length;assert(n<=2,'en fazla iki cümle: '+l);}
  assert.deepEqual(Object.keys(H.heroes).sort(),Object.keys(c3.CC).sort(),'her sınıfın borcu olmalı');
  for(const e of c3.EVS)assert(H.events[e.id],'olayın hikâye metni: '+e.id);
  const b=F.boyNew();assert.equal(F.ozanOpening(b),H.ozan.open.none);
- assert.equal(F.ozanLoss(b,1),H.ozan.fix.forest);assert.equal(F.ozanLoss(b,0),H.ozan.again);
- assert.equal(F.ozanLoss(b,2),H.ozan.fix.tower);assert.equal(F.ozanOpening(b),H.ozan.open.tower);
+ assert.equal(F.ozanLoss(b,1),H.ozan.fix.forest);assert.equal(F.ozanLoss(b,0),H.ozan.fix.tower,'açık yerde düşünce sıradaki iz');
+ assert.equal(F.ozanOpening(b),H.ozan.open.tower);
+ {const w=F.boyNew();assert.equal(F.boyWin(w),'forest');assert.equal(F.boyWin(w),'tower');assert.equal(F.ozanLoss(w,2),H.ozan.fix.bell);assert.equal(F.ozanLoss(w,3),H.ozan.again);assert.equal(F.boyWin(w),null);}
  assert.equal(F.eventText(b,'hunter',''),H.events.hunterClue);
  const team=['Warlock','Rogue','Warrior','Paladin'];
  assert.equal(F.heroBeats(b,team,0).length,2);assert.equal(F.heroBeats(b,team,0).length,0,'parça bir kez gelir');
