@@ -35,6 +35,8 @@ Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` 
 - Tek dosya, çevrimdışı çalışır. Dış CDN, font veya görsel bağlantısı eklenmez. Dosya 4 MB altında kalır (test denetler).
 - Ses ve müzik varsayılan açıktır (iOS için ilk dokunuşta başlar); üst çubuktaki ve açılıştaki 🔊 düğmesi tek dokunuşla susturur.
 - Arayüz metinleri Türkçedir. Dokunma alanları en az 44 × 44 px. `prefers-reduced-motion` ve "Hareketi azalt" ayarı desteklenir.
+- Oyuncunun gördüğü sınıf adları Türkçe unvanlardır (`C[id][0]`: Kara Kalkan, Şafak Muhafızı, Kök Bekçisi, Diken İzci, Kül Dokuyan, Kırağı Yazarı, Yağmur Çağıran, Kül Gölgesi). İç kimlikler (`Warrior` vb.) kod ve testler içindir, arayüzde gösterilmez.
+- three.js MIT lisans metni Ayarlar → Hakkında ve lisanslar ekranında durur; kaldırılmaz.
 - Karakter tonu karışıktır: sevimli/tıknaz ve sert/karanlık bir arada. Tek tipe indirgenmez.
 - Kayıt anahtarları (`kul-gecidi-2`, `kul-gecidi-ipucu-1`, `kul-gecidi-ayar`) değişirse eski kayıtlar için geçiş ya da bildirim yazılır.
 - Hasar her zaman öngörülebilirdir. Rastgelelik yalnızca harita, olay ve ödüllerde, `s.rng` üzerinden (seed'li) kullanılır; `Math.random` motorda yalnızca yeni seed üretmek için çağrılır.

@@ -183,3 +183,9 @@ svg.links line.next{stroke:#fff3d0;stroke-width:3;stroke-dasharray:6 6;animation
 .splash b{font:700 34px Georgia,serif;background:linear-gradient(#fff2c8,#ffb060 45%,#d0501a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
 .splash span{margin-top:18px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#ffe0b8;animation:blink 1.6s infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
+
+.about h4{margin:10px 0 4px;color:var(--gold)}.about .lic{font-size:10.5px;color:var(--muted);line-height:1.4}
+.tab b{white-space:nowrap;font-size:10.5px}
+
+.intent small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate.foe{width:118px}

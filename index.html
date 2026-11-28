@@ -188,6 +188,12 @@ svg.links line.next{stroke:#fff3d0;stroke-width:3;stroke-dasharray:6 6;animation
 .splash b{font:700 34px Georgia,serif;background:linear-gradient(#fff2c8,#ffb060 45%,#d0501a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
 .splash span{margin-top:18px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#ffe0b8;animation:blink 1.6s infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
+
+.about h4{margin:10px 0 4px;color:var(--gold)}.about .lic{font-size:10.5px;color:var(--muted);line-height:1.4}
+.tab b{white-space:nowrap;font-size:10.5px}
+
+.intent small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate.foe{width:118px}
 </style></head><body>
 <div id="game"><header class="top" id="top"></header><div id="stage"><div id="title"></div><div id="plates"></div><div id="fx" aria-hidden="true"></div><div id="banner" role="status" aria-live="polite"></div><div id="toast" role="status" aria-live="polite"></div></div><div id="panel"></div></div>
 <script id="rules">
@@ -200,8 +206,8 @@ const C={
  Warlock:['Kül Dokuyan','Arka saf / bedel ve lanet','b',38,'#d399dc','◈',A('Damar Koru','blood','range',20,1,'20 hasar vermek için 4 can harcar. En az 5 can gerekir.'),A('İs Mührü','curse','range',5,0,'Düşman aşaması başında 2 × 5 hasar. İşaretliyse hemen +5.')],
  Mage:['Kırağı Yazarı','Arka saf / kontrol ve hasar','b',36,'#9dd9ee','✦',A('Dondur','freeze','range',5,1,'5 hasar. Islak tüketilir ve Donmuş olur. Diğer hedefler Soğur ve normal vuruşları 3 azalır.'),A('Cam Yağmuru','damage','range',17,1,'17 menzilli hasar.')],
  Shaman:['Yağmur Çağıran','Arka saf / Islak ve totem','b',39,'#71d6bc','ϟ',A('Çiy Çağrısı','wet','range',4,1,'4 hasar ve Islak. Dondur ile birleşir.'),A('Yankı Kazığı','totem','ally',6,1,'Bir müttefikin bu turdaki ilk doğrudan vuruşuna +6 hasar.')],
- Paladin:['Şafak Muhafızı','Ön saf / kalkan ve arındırma','f',44,'#ffcc75','◆',A('Yemin Duvarı','shield','ally',14,1,'14 Paladin kalkanı. Druid ile tavan 18.'),A('Gün Işığı','clean','ally',10,1,'10 can iyileştirir ve Yanık etkisini temizler.')],
- Druid:['Kök Bekçisi','Ön saf / bakım ve dayanıklılık','f',43,'#a5ce83','❧',A('Yosun Dikişi','hot','ally',7,1,'Sonraki iki oyuncu turu başında 7 can. Aktif Paladin kalkanı en fazla +3, tavan 18.'),A('Kabuk Postu','bark','self',12,1,'Kendisine 12 kalkan ve 5 can verir.')],
+ Paladin:['Şafak Muhafızı','Ön saf / kalkan ve arındırma','f',44,'#ffcc75','◆',A('Yemin Duvarı','shield','ally',14,1,'14 Muhafız kalkanı. Kök Bekçisi ile tavan 18.'),A('Gün Işığı','clean','ally',10,1,'10 can iyileştirir ve Yanık etkisini temizler.')],
+ Druid:['Kök Bekçisi','Ön saf / bakım ve dayanıklılık','f',43,'#a5ce83','❧',A('Yosun Dikişi','hot','ally',7,1,'Sonraki iki oyuncu turu başında 7 can. Aktif Muhafız kalkanı en fazla +3, tavan 18.'),A('Kabuk Postu','bark','self',12,1,'Kendisine 12 kalkan ve 5 can verir.')],
  Rogue:['Kül Gölgesi','Arka saf / zehir ve suikast','b',35,'#b7b2d6','†',A('Zehirli Hançer','poison','range',6,1,'6 hasar ve 3 tur Zehir: her düşman aşaması başında 3 hasar.'),A('Gölgeden Vuruş','execute','range',9,2,'9 hasar. Hedef İşaretliyse ya da canı yarının altındaysa iki kat.')]
 };
 const RECOMMENDED=['Shaman','Mage','Warrior','Paladin'];
@@ -236,7 +242,7 @@ const UPGRADES={
  Warlock:[['k0',0,{cost:2},'Damar Koru+','20 hasar için yalnızca 2 can harcar.'],['k1',1,{power:7},'İs Mührü+','Düşman aşaması başında 2 × 7 hasar. İşaretliyse hemen +7.']],
  Mage:[['m0',0,{power:9},'Dondur+','9 hasar. Islak tüketilir ve Donmuş olur, diğer hedefler Soğur.'],['m1',1,{power:21},'Cam Yağmuru+','21 menzilli hasar.']],
  Shaman:[['s0',0,{power:8},'Çiy Çağrısı+','8 hasar ve Islak.'],['s1',1,{power:9},'Yankı Kazığı+','Müttefikin bu turdaki ilk doğrudan vuruşuna +9.']],
- Paladin:[['p0',0,{power:17},'Yemin Duvarı+','17 Paladin kalkanı. Tavan 18.'],['p1',1,{power:15},'Gün Işığı+','15 can iyileştirir ve Yanık’ı temizler.']],
+ Paladin:[['p0',0,{power:17},'Yemin Duvarı+','17 Muhafız kalkanı. Tavan 18.'],['p1',1,{power:15},'Gün Işığı+','15 can iyileştirir ve Yanık’ı temizler.']],
  Druid:[['d0',0,{ticks:3},'Yosun Dikişi+','Sonraki üç oyuncu turu başında 7 can.'],['d1',1,{power:16},'Kabuk Postu+','Kendisine 16 kalkan ve 5 can.']],
  Rogue:[['r0',0,{dot:5},'Zehirli Hançer+','6 hasar ve 3 tur Zehir: her düşman aşaması başında 5 hasar.'],['r1',1,{power:12},'Gölgeden Vuruş+','12 hasar. İşaretli ya da yarı canın altındaki hedefe iki kat.']]
 };
@@ -285,7 +291,7 @@ function rand(s){let t=(s.rng=(s.rng+0x6D2B79F5)|0);t=Math.imul(t^(t>>>15),t|1);
 function pickOne(s,list){return list[Math.floor(rand(s)*list.length)];}
 function shuffle(s,list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function roster(ids){
- return ids.map(id=>({id,name:id,row:C[id][2],hp:C[id][3],max:C[id][3],st:{},cd:{},shield:0,pal:0,acted:false,up:[]}));
+ return ids.map(id=>({id,name:C[id][0],row:C[id][2],hp:C[id][3],max:C[id][3],st:{},cd:{},shield:0,pal:0,acted:false,up:[]}));
 }
 function buildMap(s){
  const rows=ROWS.map((R,ri)=>{
@@ -425,7 +431,7 @@ function act(s,aId,k,targetId,serial){
  }else{
   switch(b.kind){
    case 'guard':t.shield=Math.max(t.shield,b.power);log(s,t.name+' · '+b.power+' siper kalkanı.','shield');break;
-   case 'shield':t.pal=Math.max(t.pal,Math.min(RULE.shieldCap,b.power));log(s,t.name+' · '+t.pal+' Paladin kalkanı.','shield');break;
+   case 'shield':t.pal=Math.max(t.pal,Math.min(RULE.shieldCap,b.power));log(s,t.name+' · '+t.pal+' Muhafız kalkanı.','shield');break;
    case 'clean':delete st.burn;log(s,t.name+' · +'+heal(t,b.power+moss)+' can, Yanık temizlendi.','heal');break;
    case 'hot':st.hot={left:b.ticks||RULE.healTicks,power:b.power};log(s,t.name+' · iyileştirme tikleri hazır.','heal');break;
    case 'bark':t.shield=Math.max(t.shield,b.power);log(s,t.name+' · '+b.power+' kabuk kalkanı, +'+heal(t,RULE.barkHeal+moss)+' can.','shield');break;
@@ -498,7 +504,7 @@ function offerRelic(s,second){
 function offerLabel(o){
  if(o.kind==='relic')return RELICS[o.id];
  if(o.kind==='heal')return ['Kül Merhemi','Yaşayan kahramanlara +12 can.'];
- const x=UPGRADES[o.hero].find(y=>y[0]===o.id);return [x[3],o.hero+' · '+x[4]];
+ const x=UPGRADES[o.hero].find(y=>y[0]===o.id);return [x[3],C[o.hero][0]+' · '+x[4]];
 }
 function applyOffer(s,o){
  if(o.kind==='heal'){alive(s.party).forEach(u=>heal(u,12+(s.bonus.moss||0)));s.rewards.push('Kül Merhemi');return;}
@@ -5820,7 +5826,8 @@ const saveCfg=()=>save(CFG,cfg);
 // v2: ses ve müzik varsayılan açık; eski kayıtlarda bir kez açılır, sonra oyuncunun tercihi korunur.
 if(cfg.v!==2){cfg.sound=true;cfg.music=true;cfg.v=2;saveCfg();}
 let mapSel=-1,urlSeed=null;try{const q=new URLSearchParams(location.search).get('seed');if(q&&/^-?\d{1,10}$/.test(q))urlSeed=Number(q)|0;}catch{}
-let s=read(KEY)||fresh(), selected='', skill=-1, target='', pending=null, locked=false, showHint=false;
+let s=read(KEY)||fresh();try{for(const u of s.party||[])if(C[u.id])u.name=C[u.id][0];}catch{}
+let selected='', skill=-1, target='', pending=null, locked=false, showHint=false;
 const statusNames={poison:'Zehir',wet:'Islak',frozen:'Donmuş',chill:'Soğumuş',mark:'İşaret',trap:'Tuzak',curse:'Lanet',hot:'İyileşme',burn:'Yanık',totem:'Totem'};
 const ROLE_TAG={f:'ÖN SAF',b:'ARKA SAF'};
 const btn=(label,action,extra='',disabled=false)=>'<button type="button" data-do="'+action+'" '+extra+(disabled?' disabled':'')+'>'+label+'</button>';
@@ -6057,7 +6064,7 @@ function offerCard(o,action,disabled=false){
 }
 function shareRun(){
  const won=s.screen==='win',url=location.origin+location.pathname+'?seed='+s.seed;
- const text='Kül Geçidi · '+(won?'Geçit açıldı':'Sefer sona erdi')+'\n'+s.party.map(u=>u.id).join(' · ')+'\n'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur'+(Object.keys(s.combos).length?' · '+Object.entries(s.combos).map(([n,k])=>n+' ×'+k).join(', '):'')+'\nAynı haritayı dene: '+url;
+ const text='Kül Geçidi · '+(won?'Geçit açıldı':'Sefer sona erdi')+'\n'+s.party.map(u=>u.name).join(' · ')+'\n'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur'+(Object.keys(s.combos).length?' · '+Object.entries(s.combos).map(([n,k])=>n+' ×'+k).join(', '):'')+'\nAynı haritayı dene: '+url;
  if(navigator.share)navigator.share({text}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>banner('Kopyalandı','Sonuç ve harita bağlantısı panoda','note')).catch(()=>{});
 }
@@ -6080,7 +6087,7 @@ function preview(a,t,b){
  const base=(b.reach==='range'||b.reach==='melee')&&b.kind!=='curse'?dmg(strength(s,a,t,b))+' can hasarı. ':'';
  const gain=n=>Math.min(t.max-t.hp,n);
  if(base&&Number.parseInt(base,10)>=t.hp)return base+' Hedef düşer.';
- const states={wet:'Islak uygulanır.',freeze:t.st.wet?'Islak tüketilir, Donmuş uygulanır.':'Soğumuş uygulanır.',break:t.st.frozen?'Donmuş tüketilir.'+(t.intent.big&&!t.intent.cancel?' Ağır saldırı iptal edilir.':''):'',mark:'İşaret uygulanır.',trap:'Tuzak kurulur.',blood:a.name+' 4 can harcar.',curse:(t.st.mark?dmg(b.power+s.bonus.hex)+' anlık hasar. ':'')+'Lanet · 2 × '+(b.power+s.bonus.hex)+' hasar.',hot:'İyileşme · iki turda en fazla '+b.power+' can/tur.',clean:'+'+gain(b.power)+' can. Yanık temizlenir.',guard:'Siper kalkanı '+Math.max(t.shield,b.power)+' olur.',shield:'Paladin kalkanı '+Math.max(t.pal,b.power)+' olur (tavan 18).',bark:'+'+gain(RULE.barkHeal)+' can. Kabuk kalkanı '+Math.max(t.shield,b.power)+' olur.',totem:'Totem · sonraki doğrudan vuruş +'+b.power+' hasar.'};
+ const states={wet:'Islak uygulanır.',freeze:t.st.wet?'Islak tüketilir, Donmuş uygulanır.':'Soğumuş uygulanır.',break:t.st.frozen?'Donmuş tüketilir.'+(t.intent.big&&!t.intent.cancel?' Ağır saldırı iptal edilir.':''):'',mark:'İşaret uygulanır.',trap:'Tuzak kurulur.',blood:a.name+' 4 can harcar.',curse:(t.st.mark?dmg(b.power+s.bonus.hex)+' anlık hasar. ':'')+'Lanet · 2 × '+(b.power+s.bonus.hex)+' hasar.',hot:'İyileşme · iki turda en fazla '+b.power+' can/tur.',clean:'+'+gain(b.power)+' can. Yanık temizlenir.',guard:'Siper kalkanı '+Math.max(t.shield,b.power)+' olur.',shield:'Muhafız kalkanı '+Math.max(t.pal,b.power)+' olur (tavan 18).',bark:'+'+gain(RULE.barkHeal)+' can. Kabuk kalkanı '+Math.max(t.shield,b.power)+' olur.',totem:'Totem · sonraki doğrudan vuruş +'+b.power+' hasar.'};
  return base+(states[b.kind]||'');
 }
 function chips(u){
@@ -6108,7 +6115,7 @@ function sceneView(){
   playing,foes:inBattle?s.enemies.map(e=>({aim:s.screen==='battle'&&e.intent&&!e.intent.cancel&&!(!e.intent.big&&e.st.trap)?'h:'+e.intent.target:null,id:e.id,row:e.row,hp:e.hp,heavy:e.intent?.big&&!e.intent.cancel,cancelled:e.intent?.big&&e.intent.cancel,chosen:e.id===target,valid:targets.includes(e),frozen:!!e.st.frozen})):[]};
 }
 function plates(){
- if(s.screen==='roster')return s.pick.map(id=>'<div class="plate hero mini" data-key="h:'+id+'"><b>'+id+'</b><small>'+ROLE_TAG[C[id][2]]+'</small></div>').join('');
+ if(s.screen==='roster')return s.pick.map(id=>'<div class="plate hero mini" data-key="h:'+id+'"><b>'+C[id][0]+'</b><small>'+ROLE_TAG[C[id][2]]+'</small></div>').join('');
  if(!s.party)return '';
  const {a,targets}=battleCtx(),battle=s.screen==='battle';
  const foes=(battle||s.screen==='loss')?s.enemies:[];
@@ -6168,12 +6175,12 @@ function battlePanel(){
  return hint+tabs+body+(retarget?'<p class="muted small">'+retarget.msg+'</p>':'')+
   '<div class="bar">'+btn('Turu bitir'+(left?' · '+left+' eylem kaldı':''),'end','class="end'+(left?'':' primary')+'"')+'</div>'+
   relicShelf()+
-  '<details><summary>Savaş kuralları ve kombolar</summary><p>Yakın dövüş ön saftan başlar. Karşı ön saf boşalınca arka safa ulaşır. Menzilli yetenekler iki safa ulaşır.</p><p>Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet iki normal tike ek bir anlık tik verir. Yosun Dikişi → Yemin Duvarı gerçek iyileşmede aktif Paladin kalkanını +3 artırır (tavan 18).</p></details>'+
+  '<details><summary>Savaş kuralları ve kombolar</summary><p>Yakın dövüş ön saftan başlar. Karşı ön saf boşalınca arka safa ulaşır. Menzilli yetenekler iki safa ulaşır.</p><p>Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet iki normal tike ek bir anlık tik verir. Yosun Dikişi → Yemin Duvarı gerçek iyileşmede aktif Muhafız kalkanını +3 artırır (tavan 18).</p></details>'+
   '<details><summary>Savaş günlüğü</summary>'+s.log.slice().reverse().map(x=>'<p class="small">'+x.msg+'</p>').join('')+'</details>';
 }
 function panel(){
  if(s.screen==='roster')return '<h2>Kadronu kur <span class="count">'+s.pick.length+'/4</span></h2>'+(urlSeed!=null?'<p class="ask">Paylaşılan harita: '+urlSeed+'. Kadronu seç, aynı geçitte şansını dene.</p>':'')+'<p class="muted small">Seçtiğin kahramanlar sahnede saflarına dizilir.</p><div class="cards">'+
-  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+id+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[0]+' · '+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small></span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
+  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+d[0]+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small></span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
   '<div class="bar sticky">'+btn('Önerilen ekip','recommended')+btn('Sefere başla','start','class="primary"',s.pick.length!==4)+'</div>';
  if(s.screen==='battle')return battlePanel();
  if(s.screen==='reward'){
@@ -6327,7 +6334,9 @@ function renderTitle(){
  }else if(titleView==='settings'){
   const tg=(k,label,sub)=>btn('<span><b>'+label+'</b><small>'+sub+'</small></span><i class="sw'+(cfg[k]?' on':'')+'"></i>','toggle/'+k,'class="toggle" role="switch" aria-checked="'+!!cfg[k]+'"');
   inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
-   btn('<span><b>İpuçlarını yeniden göster</b><small>İlk savaş ipucu tekrar çıkar</small></span>','toggle/hint','class="toggle"')+'<p class="tiny">Görüntü kalitesi: '+['düşük','orta','yüksek'][Scene3D.quality()]+' (otomatik)</p>'+btn('Geri','view/main','class="big"');
+   btn('<span><b>Hakkında ve lisanslar</b><small>Müzik, kullanılan kütüphaneler, yapay zekâ beyanı</small></span>','view/about','class="toggle"')+btn('<span><b>İpuçlarını yeniden göster</b><small>İlk savaş ipucu tekrar çıkar</small></span>','toggle/hint','class="toggle"')+'<p class="tiny">Görüntü kalitesi: '+['düşük','orta','yüksek'][Scene3D.quality()]+' (otomatik)</p>'+btn('Geri','view/main','class="big"');
+ }else if(titleView==='about'){
+  inner='<h3>Hakkında</h3><div class="how about"><p><b>Kül Geçidi</b> · Türkçe sıra tabanlı taktik roguelite.</p><p><b>Müzik:</b> Açılış, keşif, savaş, elit ve boss temaları ElevenLabs Eleven Music ile üretilmiştir. Diğer ezgiler oyunun içinde, Hicaz makamında kodla üretilir.</p><p><b>Yapay zekâ beyanı:</b> Müzikler yapay zekâyla üretildi; oyunun kodu, 3D modelleri ve görselleri yapay zekâ desteğiyle geliştirildi.</p><p><b>Yazı tipleri:</b> Cihazın sistem yazı tipleri kullanılır; oyuna yazı tipi gömülmemiştir.</p><h4>three.js</h4><p>3D görüntü three.js ile çizilir.</p><p class="lic">The MIT License</p><p>Copyright © 2010-2026 three.js authors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+btn('Geri','view/settings','class="big"');
  }else if(titleView==='help'){
   inner='<h3>Nasıl oynanır</h3><ol class="how"><li><b>Kadro:</b> dört kahraman seç. Ön saf yakın dövüşe girer, arka saf menzilli ve destekle oynar.</li><li><b>Niyeti oku:</b> düşmanın üstündeki kart hedefi ve hasarı söyler. Kırmızı iz ağır saldırının kime geleceğini gösterir.</li><li><b>Hamle:</b> kahraman → yetenek → hedef → önizlemeyi oku → Onayla. Her kahraman turda bir kez oynar.</li><li><b>Kombolar:</b> Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet anlık tik verir. Yosun Dikişi → Yemin Duvarı kalkanı büyütür.</li><li><b>Sefer:</b> iki savaş, yol ayrımı, Kırık Kule ve Kor Çanı. Her zaferden sonra bir ödül seç.</li></ol>'+btn('Geri','view/main','class="big"');
  }
