@@ -22,8 +22,10 @@ with sync_playwright() as p:
         for t in team: c('pick/'+t)
     else: c('recommended')
     c('start'); pg.wait_for_timeout(300)
-    t0=time.time(); actions=0; overflow=0
+    t0=time.time(); actions=0; overflow=0; ozans=0
     for guard in range(900):
+        if pg.evaluate("(()=>{const o=document.getElementById('ozan');if(!o)return false;o.click();o.click();return true})()"):
+            ozans+=1; pg.wait_for_timeout(350); continue
         scr=pg.evaluate('s.screen')
         if scr in('win','loss'): break
         if scr=='reward':
@@ -58,5 +60,5 @@ with sync_playwright() as p:
         sw=pg.evaluate('document.documentElement.scrollWidth')
         if sw>W: overflow+=1
     res=pg.evaluate("({has3d:Scene3D.has3d(),seed:s.seed,screen:s.screen,row:s.row,fights:s.fights,rewards:s.rewards,combos:s.combos,party:s.party.map(u=>u.id+' '+u.hp+'/'+u.max),kor:s.kor})")
-    print(json.dumps(res,ensure_ascii=False),'actions',actions,'secs',round(time.time()-t0),'overflow',overflow,'errors',errs[:5])
+    print(json.dumps(res,ensure_ascii=False),'actions',actions,'secs',round(time.time()-t0),'overflow',overflow,'ozan',ozans,'errors',errs[:5])
     b.close()

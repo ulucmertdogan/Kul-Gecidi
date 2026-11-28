@@ -168,12 +168,29 @@ assert(ev.some(e=>e.k==='hit'&&e.abs===14&&e.dmg===0));
 assert(ev.filter(e=>e.k==='hit').every(e=>e.dmg>=0&&e.abs>=0&&e.hp>=0));
 console.log('Oynatma katmanı: motor sonuçları birebir aynı, '+ev.length+' olay kaydedildi, üç kombo ve 14 kalkan emilimi olay olarak görüldü.');
 // Teslim dosyası yapısı
-for(const id of ['rules','three','scene','ui'])assert(html.includes('<script id="'+id+'">'),id);
+for(const id of ['rules','hikaye','three','scene','ui'])assert(html.includes('<script id="'+id+'">'),id);
 assert(html.includes('rel="apple-touch-icon"')&&html.includes('rel="icon"'));
 assert(!/<script[^>]+src=|<link[^>]+stylesheet|https?:\/\/(?!github\.com\/mrdoob)[^"' ]+\.(js|css|png|woff)/.test(html),'dış bağımlılık yok');
 assert(html.length<4*1024*1024,'tek dosya 4 MB altında');
 for(const t of ['Devam et','Yeni sefer','Ayarlar','Nasıl oynanır','Hareketi azalt','Hızlı animasyon','ÖLÜMCÜL'])assert(ui.includes(t),t);
 assert(ui.includes('Permission is hereby granted')&&ui.includes('three.js authors'),'three.js MIT lisans metni oyunda olmalı');
 {const c2=vm.createContext({});vm.runInContext(rules+';globalThis.R=roster(Object.keys(C));',c2);for(const u of c2.R)assert(!/^(Warrior|Paladin|Druid|Hunter|Warlock|Mage|Shaman|Rogue)$/.test(u.name),'görünen ad Türkçe olmalı: '+u.name);}
+// Hikâye: metinler kısa, ozan her izi bir kez açar, kahraman parçaları bir kez gelir, motora dokunmaz.
+{
+ const c3=vm.createContext({});vm.runInContext(rules+';'+script('hikaye')+';globalThis.H=HIKAYE;globalThis.F={boyNew,ozanLoss,ozanOpening,heroBeats,heroLore,eventText};globalThis.CC=C;globalThis.EVS=EVENTS;',c3);
+ const H=c3.H,F=c3.F,lines=[];
+ const walk=x=>typeof x==='string'?lines.push(x):x&&Object.values(x).forEach(walk);walk(H);
+ for(const l of lines){const n=(l.match(/[.!?](?=\s|”|$)/g)||[]).length;assert(n<=2,'en fazla iki cümle: '+l);}
+ assert.deepEqual(Object.keys(H.heroes).sort(),Object.keys(c3.CC).sort(),'her sınıfın borcu olmalı');
+ for(const e of c3.EVS)assert(H.events[e.id],'olayın hikâye metni: '+e.id);
+ const b=F.boyNew();assert.equal(F.ozanOpening(b),H.ozan.open.none);
+ assert.equal(F.ozanLoss(b,1),H.ozan.fix.forest);assert.equal(F.ozanLoss(b,0),H.ozan.again);
+ assert.equal(F.ozanLoss(b,2),H.ozan.fix.tower);assert.equal(F.ozanOpening(b),H.ozan.open.tower);
+ assert.equal(F.eventText(b,'hunter',''),H.events.hunterClue);
+ const team=['Warlock','Rogue','Warrior','Paladin'];
+ assert.equal(F.heroBeats(b,team,0).length,2);assert.equal(F.heroBeats(b,team,0).length,0,'parça bir kez gelir');
+ assert.equal(F.heroBeats(b,team,1).length,6,'Kule: dört parça ve Gölge-Dokuyan çifti');
+ assert.equal(F.heroLore(b,'Warlock').parts.length,2);
+}
 console.log('Lisans metni mevcut; kahramanların görünen adları Türkçe unvanlar.');
 console.log('Tek dosya: '+(html.length/1024).toFixed(0)+' KB, dış bağlantı yok, menü ve ayar metinleri mevcut.');
