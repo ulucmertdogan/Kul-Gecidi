@@ -169,7 +169,47 @@ const Scene3D=(()=>{
    if(kind==='bell')part(E,Co(.5,2.4,4),M('#1a1210',{r:.3,m:.3}),[sx*3.6,1.1,5.8],[0,0,sx*-.25]);
   }
  }
+ /* ---------- hikâye izleri: kapılardaki kül işareti, kule duvarındaki el izi ---------- */
+ let clueKey='',clueHits=[];
+ function clueTex(kind){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.strokeStyle='#fff';x.lineCap='round';x.shadowColor='#fff';x.shadowBlur=8;
+  if(kind==='hand'){x.beginPath();x.ellipse(64,80,24,28,0,0,6.3);x.fill();
+   [[34,48,-.5,9,20],[48,34,-.2,9,24],[64,30,0,9,26],[80,34,.2,9,24],[96,58,.75,9,18]].forEach(([fx,fy,r,w,h])=>{x.beginPath();x.ellipse(fx,fy,w,h,r,0,6.3);x.fill();});
+   x.globalCompositeOperation='destination-out';x.lineWidth=4;x.beginPath();x.arc(64,82,9,0,6.3);x.stroke();}
+  else{x.lineWidth=9;x.beginPath();x.arc(64,64,40,0,6.3);x.stroke();x.beginPath();x.moveTo(64,30);x.lineTo(64,98);x.moveTo(40,52);x.lineTo(88,76);x.stroke();}
+  const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;
+ }
+ function decal(parent,kind,color,size,p,r,id){
+  const m=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map:clueTex(kind),color,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+  m.position.set(...p);m.rotation.set(...r);parent.add(m);glow(parent,color,size*1.6,p,.35);
+  const hit=new T.Mesh(new T.PlaneGeometry(size*2.2,size*2.2),new T.MeshBasicMaterial({visible:false}));hit.position.set(...p);hit.rotation.set(...r);parent.add(hit);
+  clueHits.push({id,hit,anchor:m,mat:m.material});return m;
+ }
+ function buildClues(v){
+  const k=region+':'+(v.clues?.forest?1:0)+(v.clues?.tower?1:0);if(k===clueKey||!env)return;clueKey=k;
+  const old=env.getObjectByName('clues');if(old)env.remove(old);clueHits=[];
+  const G=new T.Group();G.name='clues';env.add(G);const R=REGIONS[region];
+  if(R.props==='forest'&&v.clues?.forest){
+   // yarı yıkık kapı; üstünde kül işareti
+   for(const [x,z,ry,s] of [[-4.3,-6.6,.45,1],[5.2,-9.4,-.35,.8]]){
+    const d=grp(G,[x,0,z],[0,ry,0]);d.scale.setScalar(s);const W=MT('#2a1e17','wood');
+    part(d,B(.3,3,.3),W,[-1,1.5,0]);part(d,B(.3,2.4,.3),W,[1,1.2,0],[0,0,-.08]);part(d,B(2.6,.3,.35),W,[0,3,0],[0,0,.1]);
+    part(d,B(1.4,2.2,.12),W,[-.25,1.1,.05],[0,.5,.06]);
+    if(s===1)decal(d,'mark','#ffb070',.75,[-.25,1.55,.16],[0,.5,0],'forest');else decal(d,'mark','#ffb070',.6,[-.25,1.55,.16],[0,.5,0],'forest2');
+   }
+  }
+  if(R.props==='tower'&&v.clues?.tower){
+   const a=.45,r=2.62;decal(G,'hand','#ff7a3a',.9,[-5.5+Math.sin(a)*r,3.1,-9+Math.cos(a)*r],[0,a,0],'tower');
+  }
+ }
+ function pickClue(cx,cy){
+  if(!renderer||!clueHits.length)return null;const r=stage.getBoundingClientRect();
+  ray.setFromCamera(new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),camera);
+  const hits=ray.intersectObjects(clueHits.map(c=>c.hit),false);if(!hits[0])return null;return clueHits.find(c=>c.hit===hits[0].object).id.replace(/2$/,'');
+ }
  function buildRegion(i){
+  clueKey='';
   if(env){scene.remove(env);env.traverse(o=>{o.geometry?.dispose?.();});}
   region=i;const R=REGIONS[i];env=new T.Group();env.userData.flames=[];scene.add(env);
   scene.fog=new T.Fog(R.fog,R.fogNear,R.fogFar);
@@ -225,7 +265,10 @@ const Scene3D=(()=>{
    const ham=grp(rig.armR,[0,-.55,.05],[.25,0,0]);part(ham,Cy(.045,.045,1.6,6),M('#3a2a1e'),[0,.25,0]);
    part(ham,B(.56,.34,.34),iron,[0,1.02,0]);part(ham,Co(.1,.24,4),dark,[.38,1.02,0],[0,0,-Math.PI/2]);part(ham,B(.58,.07,.36),ember,[0,1.02,0]);
    const sh=grp(rig.armL,[-.1,-.36,.14]);part(sh,Cy(.44,.44,.09,10),M('#3a2c22'),[0,0,0],[Math.PI/2,0,0]);part(sh,new T.TorusGeometry(.44,.04,4,16),iron,[0,0,.02]);part(sh,Co(.09,.24,6),iron,[0,0,.16],[Math.PI/2,0,0]);
-   return {g,h:2.35,glow:[ember],tone:'sert'};},
+   // kırık anahtar · belde; ilk hikâye parçası açılınca hafifçe parlar
+   const keyMat=M('#9a8a6a',{m:.8,r:.35,e:'#ff9a4a',ei:0});const kg=grp(rig.torso,[.36,.04,.33],[0,0,.35]);
+   part(kg,new T.TorusGeometry(.055,.016,4,10),keyMat,[0,0,0]);part(kg,B(.025,.14,.025),keyMat,[0,-.12,0]);part(kg,B(.05,.025,.025),keyMat,[.03,-.17,0]);
+   return {g,h:2.35,glow:[ember],tone:'sert',keyMat};},
   Paladin(){ // kahramanca · hale, kule kalkanı, sorguç
    const plate=M('#dcd6c8',{m:.72,r:.28}),gold=M('#ffcc75',{m:.65,r:.3}),rune=M('#ffd47a',{e:'#ffc04a',ei:2.2,ds:true});
    const {g,rig}=humanoid({cloth:'#e8e0cc',trim:'#ffcc75',bulk:1.2,leg:.68,legc:'#9a948a',boot:'#7a6a50'});
@@ -478,7 +521,7 @@ const Scene3D=(()=>{
   scene.add(root);
   const u={flash,act:null,base:new T.Vector3(),off:new T.Vector3(),key,id,side,root,g,rig:g.userData.rig||made.rig||{},h:made.h*scale,ring,warn,ice,glow:made.glow||[],bell:made.bell,phase:Math.random()*6.28,
    target:new T.Vector3(),down:0,downTarget:0,yaw:0,seen:true,lunge:0};
-  units.set(key,u);return u;
+  u.keyMat=made.keyMat;units.set(key,u);return u;
  }
  /* ---------- yerleşim ---------- */
  function slots(list,side){
@@ -551,6 +594,7 @@ const Scene3D=(()=>{
    u.yaw=mode==='set'?Math.atan2(0-u.target.x,(camp?.5:-.4)-u.target.z):mode==='roster'?-u.target.x*.12:x.side==='h'?Math.PI+(u.target.x<0?-.42:.42):(u.target.x*-.08);
    u.downTarget=x.hp>0?0:1;u.state=x;
   }
+  buildClues(v);for(const u of units.values())if(u.keyMat)u.keyMat.emissiveIntensity=v.keyLit?1.4:0;
   setScene(v.set?(v.set==='event'?v.setId:v.set):'');
   aims=v.playing?[]:v.foes.filter(f=>f.hp>0&&f.aim).map(f=>({from:'e:'+f.id,to:f.aim,big:f.heavy}));
  }
@@ -695,6 +739,7 @@ const Scene3D=(()=>{
   animate();
  }
  function project(key,where){
+  if(key.startsWith('c:')){const c=clueHits.find(x=>x.id===key.slice(2));if(!c||!camera)return null;c.anchor.getWorldPosition(tmp);tmp.y+=.5;tmp.project(camera);return {x:(tmp.x+1)/2*stage.clientWidth,y:(1-tmp.y)/2*stage.clientHeight};}
   const u=units.get(key);if(!u||!camera)return null;
   const y=where==='top'?u.h*(1-u.down*.75)+.15:where==='mid'?u.h*.5:0;
   tmp.set(u.root.position.x,u.root.position.y+y+(u.g.position.y||0),u.root.position.z).project(camera);
@@ -769,5 +814,5 @@ const Scene3D=(()=>{
   for(;k<trailDots.length;k++)trailDots[k].visible=false;
  }
  let clockT=0;
- return {restartTitle:()=>{titleT=0;},quality:()=>quality,setCalm:v=>{calmSet=v;},setSpeed:v=>{speed=v;},projectile,burst,shieldFx,leaves,focus,cam:(p,l)=>{camBase.set(...p);camLook.set(...l);camPos.copy(camBase);lookPos.copy(camLook);},init,sync,project,pick,play,shakeIt:n=>{if(!RM.matches)shake=Math.max(shake,n);},has3d:()=>!!renderer,units};
+ return {restartTitle:()=>{titleT=0;},quality:()=>quality,setCalm:v=>{calmSet=v;},setSpeed:v=>{speed=v;},projectile,burst,shieldFx,leaves,focus,cam:(p,l)=>{camBase.set(...p);camLook.set(...l);camPos.copy(camBase);lookPos.copy(camLook);},init,sync,project,pick,pickClue,play,shakeIt:n=>{if(!RM.matches)shake=Math.max(shake,n);},has3d:()=>!!renderer,units};
 })();

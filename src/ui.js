@@ -6,7 +6,7 @@ try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(old&&['battle','rewar
 const $=q=>document.querySelector(q);
 function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
-const CFG='kul-gecidi-ayar';const cfg=Object.assign({music:true,sound:true,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
+const CFG='kul-gecidi-ayar';const cfg=Object.assign({voice:true,music:true,sound:true,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
 let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true,gongOn=false,splash=true;
 const saveCfg=()=>save(CFG,cfg);
 // v2: ses ve müzik varsayılan açık; eski kayıtlarda bir kez açılır, sonra oyuncunun tercihi korunur.
@@ -16,6 +16,118 @@ let s=read(KEY)||fresh();try{for(const u of s.party||[])if(C[u.id])u.name=C[u.id
 let selected='', skill=-1, target='', pending=null, locked=false, showHint=false;
 const statusNames={poison:'Zehir',wet:'Islak',frozen:'Donmuş',chill:'Soğumuş',mark:'İşaret',trap:'Tuzak',curse:'Lanet',hot:'İyileşme',burn:'Yanık',totem:'Totem'};
 const ROLE_TAG={f:'ÖN SAF',b:'ARKA SAF'};
+/* ---------- hikâye: ozan perdesi ve konuşma balonları ---------- */
+let boy=boyFix(read(BOY_KEY));const saveBoy=()=>save(BOY_KEY,boy);
+let pendingOzan='',ozanOpen=false,beatKey='',heavyKey='';
+function ozan(text,label='OZAN'){
+ return new Promise(done=>{
+  ozanOpen=true;const el=document.createElement('div');el.id='ozan';el.setAttribute('role','dialog');el.setAttribute('aria-label',label+': '+text);
+  el.innerHTML='<div class="embers" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><div class="ozan-in"><small>'+label+'</small><p></p><span class="tap">Devam etmek için dokun</span></div>';
+  document.body.append(el);const p=el.querySelector('p');
+  const still=cfg.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i=still?text.length:0,timer=0,shown=i,rate=fast?90:32,last=performance.now();
+  const draw=()=>{p.textContent=text.slice(0,i);el.classList.toggle('full',i>=text.length);};
+  draw();requestAnimationFrame(()=>el.classList.add('show'));
+  // Ses varsa yazı sesin hızına uyar.
+  VOICE.play(voiceKey(text)).then(d=>{if(d&&!still&&i<text.length)rate=Math.max(8,(text.length-shown)/(d*.94));});
+  if(i<text.length)timer=setInterval(()=>{const n=performance.now();shown+=(n-last)/1000*rate;last=n;i=Math.min(text.length,Math.floor(shown));if(i>=text.length)clearInterval(timer);draw();},30);
+  el.addEventListener('click',e=>{e.stopPropagation();if(i<text.length){i=text.length;clearInterval(timer);draw();return;}
+   clearInterval(timer);VOICE.stop();el.classList.remove('show');tone('click');setTimeout(()=>{el.remove();ozanOpen=false;done();},still?0:260);});
+ });
+}
+// Ozanın sesi: KG_VOICE içindeki mp3'ler; konuşurken müzik kısılır.
+const VOICE=(()=>{
+ const buf={};let cur=null;
+ async function load(k){
+  if(k in buf)return buf[k];if(!window.KG_VOICE?.[k])return null;
+  try{const c=SFX.ctx(),bin=atob(KG_VOICE[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);buf[k]=await c.decodeAudioData(u.buffer);}catch{buf[k]=null;}
+  return buf[k];
+ }
+ function stop(){if(cur){try{cur.stop();}catch{}cur=null;MUSIC.duck(false);}}
+ async function play(k){
+  stop();if(!k||!cfg.sound||cfg.voice===false)return null;const b=await load(k);if(!b)return null;
+  const c=SFX.ctx(),src=c.createBufferSource(),g=c.createGain();g.gain.value=1.15;src.buffer=b;src.connect(g).connect(SFX.out());
+  src.onended=()=>{if(cur===src){cur=null;MUSIC.duck(false);}};cur=src;MUSIC.duck(true);src.start();return b.duration;
+ }
+ const preload=()=>{if(window.KG_VOICE)(async()=>{for(const k of Object.keys(KG_VOICE))await load(k);})();};
+ return {play,stop,preload};
+})();
+let sayChain=Promise.resolve();
+function say(key,text,who){
+ sayChain=sayChain.then(()=>new Promise(done=>{
+  const p=Scene3D.project(key,'top');if(!p){done();return;}
+  const el=document.createElement('div');el.className='say';el.innerHTML='<b>'+who+'</b>'+text;
+  $('#fx').append(el);placeSay(el,p);
+  const ms=Math.max(2400,text.length*55)/(fast?1.8:1);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();done();},220);},ms);
+ }));
+ return sayChain;
+}
+// Balonu niyet kartlarının ve can plakalarının üstüne binmeyecek en yakın yere koyar.
+function placeSay(el,p){
+ const stage=$('#stage'),sr=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,w=el.offsetWidth,h=el.offsetHeight;
+ const boxes=[...document.querySelectorAll('#plates .plate,#banner.show,#toast.show')].map(x=>{const r=x.getBoundingClientRect();return [r.left-sr.left-4,r.top-sr.top-4,r.right-sr.left+4,r.bottom-sr.top+4];});
+ const hit=(x,y)=>boxes.reduce((a,[l,t,r,b])=>a+Math.max(0,Math.min(r,x+w)-Math.max(l,x))*Math.max(0,Math.min(b,y+h)-Math.max(t,y)),0);
+ let best=null;
+ for(let dy=0;dy<=H;dy+=12)for(const sgn of dy?[-1,1]:[-1])for(let dx=0;dx<=W;dx+=16)for(const sx of dx?[-1,1]:[1]){
+  const x=Math.max(6,Math.min(W-6-w,p.x-w/2+sx*dx)),y=Math.max(6,Math.min(H-6-h,p.y-12-h+sgn*dy));
+  const cost=hit(x,y)*50+Math.hypot(x+w/2-p.x,y+h-p.y);
+  if(!best||cost<best[0])best=[cost,x,y];
+  if(best[0]<dx+dy+40&&hit(best[1],best[2])===0)break;
+ }
+ const [,x,y]=best;el.style.left=x+'px';el.style.top=y+'px';
+ const ax=p.x-x;el.classList.toggle('free',!(Math.abs(y+h+12-p.y)<14&&ax>14&&ax<w-14));el.style.setProperty('--ax',Math.max(14,Math.min(w-14,ax))+'px');
+}
+const heroSay=(id,text)=>say('h:'+id,text,C[id][0]);
+const foeSay=(id,text)=>say('e:'+id,text,FOES[id][0]);
+// Savaş başında ve tur başında hikâye anları (aynı savaşta bir kez).
+function storyBeats(){
+ if(menu!=='game'||s.screen!=='battle'||playing||ozanOpen||!s.map)return;
+ const n=node(s),key=s.seed+'/'+s.row+'/'+s.col;
+ if(s.turn===1&&beatKey!==key){
+  beatKey=key;
+  const act=n.type==='boss'?2:n.name==='Kırık Kule'?1:s.step===1&&n.type!=='elite'?0:-1;
+  if(n.name==='Kırık Kule'&&s.enemies.some(e=>e.id==='root'))foeSay('root',HIKAYE.foes.root.start);
+  if(n.type==='boss')foeSay('bell',HIKAYE.foes.bell.start);
+  if(act>=0)for(const [id,line] of heroBeats(boy,s.party.filter(u=>u.hp).map(u=>u.id),act))heroSay(id,line);
+  saveBoy();
+ }
+ const bell=s.enemies.find(e=>e.id==='bell'&&e.hp&&e.intent?.big&&!e.intent.cancel);
+ if(bell&&heavyKey!==key){heavyKey=key;foeSay('bell',HIKAYE.foes.bell.heavy);}
+}
+// Final: çan sustuktan sonra sesler, seçim ve son.
+function choose(){
+ return new Promise(done=>{
+  const el=document.createElement('div');el.id='final';el.setAttribute('role','dialog');el.setAttribute('aria-label','Final seçimi');document.body.append(el);
+  const F=HIKAYE.final,alive=s.party.filter(u=>u.hp),mage=alive.some(u=>u.id==='Mage');
+  const card=(act,title,desc)=>'<button type="button" class="fchoice" data-f="'+act+'"><b>'+title+'</b><small>'+desc+'</small></button>';
+  const main=()=>{el.innerHTML='<div class="final-in"><small>'+(mage?C.Mage[0].toUpperCase():'DUVARDAKİ SATIR')+'</small><p>'+(mage?F.lineMage:F.line)+'</p>'+card('break',...F.break)+card('free',...F.free)+'</div>';};
+  const pick=()=>{el.innerHTML='<div class="final-in"><small>OZAN</small><p>'+F.pick+'</p>'+alive.map(u=>card('hero/'+u.id,u.name,'“'+F.last[u.id]+'”')).join('')+'<button type="button" class="fback" data-f="back">Geri</button></div>';};
+  main();requestAnimationFrame(()=>el.classList.add('show'));
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;e.stopPropagation();tone('click');const f=b.dataset.f;
+   if(f==='free'){pick();return;}if(f==='back'){main();return;}
+   el.remove();done(f==='break'?{end:'break'}:{end:'free',hero:f.split('/')[1]});});
+ });
+}
+async function finale(){
+ await ozan(HIKAYE.final.silence);
+ for(const [id,v] of finalVoices(s.party.map(u=>u.id)))await ozan(v,'ÇANIN İÇİNDEN'+(id?' · '+C[id][0].toLocaleUpperCase('tr'):''));
+ const r=await choose();
+ const texts=finishBoy(boy,r.end,r.hero,r.hero?C[r.hero][0]:'');saveBoy();
+ for(const x of texts)await ozan(x);
+}
+async function pieceBanner(){banner('Çan Parçası',pieceCount(boy)+'/3 · seferler boyunca kalır','combo');tone('combo');await wait(1800);}
+// Hamle sonunda düşen düşmanların son sözü.
+async function fallLines(before){
+ for(const e0 of before.enemies||[]){
+  const e1=s.enemies.find(x=>x.id===e0.id);if(!e1||!e0.hp||e1.hp)continue;
+  const n=s.map&&node(s);
+  if(e0.id==='root'&&n?.name==='Kırık Kule'){foeSay('root',HIKAYE.foes.root.fall);
+   if(!s.party.some(u=>u.id==='Warlock')&&!boy.record){boy.record=true;saveBoy();foeSay('root',HIKAYE.record);}}
+  if(e0.id==='ash')foeSay('ash',HIKAYE.foes.ash.fall);
+ }
+ await sayChain;
+}
 const btn=(label,action,extra='',disabled=false)=>'<button type="button" data-do="'+action+'" '+extra+(disabled?' disabled':'')+'>'+label+'</button>';
 const esc=x=>String(x);
 const SFX=(()=>{
@@ -73,14 +185,14 @@ document.addEventListener('visibilitychange',()=>{if(!silentEl)return;if(documen
 
 /* ---------- müzik: açılış/boss için gömülü parçalar, diğer yerlerde Hicaz makamında tepkili müzik ---------- */
 const MUSIC=(()=>{
- let ctx,bus,tracks=[],dying=[],nb,mode='',region=0,tension=0,timer=0,step=0,next=0,cur=null,curName='',phrase=[],want={mode:'',region:0,tension:0};
+ let ctx,bus,duckG,tracks=[],dying=[],nb,mode='',region=0,tension=0,timer=0,step=0,next=0,cur=null,curName='',phrase=[],want={mode:'',region:0,tension:0};
  const buffers={},loading={};
  const ROOT=[146.83,130.81,164.81,110];
  const HICAZ=[0,1,4,5,7,8,10,12,13,16];
  const TEMPO={explore:64,battle:96,elite:96,boss:128,title:68};
  const hz=(s,o=0)=>ROOT[region]*Math.pow(2,(s+12*o)/12);
  function init(){
-  if(ctx)return;ctx=SFX.ctx();bus=ctx.createGain();bus.gain.value=.0001;bus.connect(SFX.out());
+  if(ctx)return;ctx=SFX.ctx();bus=ctx.createGain();bus.gain.value=.0001;duckG=ctx.createGain();duckG.connect(SFX.out());bus.connect(duckG);
   nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  }
  function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);}
@@ -142,7 +254,7 @@ const MUSIC=(()=>{
  function startTrack(name){
   const now=ctx.currentTime,src=ctx.createBufferSource(),g=ctx.createGain();
   src.buffer=buffers[name];src.loop=true;g.gain.setValueAtTime(0,now);g.gain.setValueAtTime(0,now+IN_DELAY);g.gain.linearRampToValueAtTime(LEVEL,now+IN_DELAY+IN);
-  src.connect(g).connect(SFX.out());src.start(now+IN_DELAY);tracks.push({src,g,name});cur=src;curName=name;
+  src.connect(g).connect(duckG);src.start(now+IN_DELAY);tracks.push({src,g,name});cur=src;curName=name;
  }
  function preload(){if(!ctx||!window.KG_MUSIC)return;(async()=>{for(const k of Object.keys(KG_MUSIC)){if(!buffers[k]&&!loading[k])await load(k);}})();}
  function apply(){
@@ -166,7 +278,8 @@ const MUSIC=(()=>{
   init();apply();preload();
   if(!timer)timer=setInterval(tick,50);
  }
- return {set,preload,debug:()=>[...dying.map(t=>[t.name+'(susuyor)',+t.g.gain.value.toFixed(3)]),...tracks.map(t=>[t.name,+t.g.gain.value.toFixed(3)])],state:()=>({mode,curName,decoded:Object.keys(buffers).filter(k=>buffers[k])})};
+ function duck(on){if(!duckG)return;const t=ctx.currentTime;duckG.gain.cancelScheduledValues(t);duckG.gain.setValueAtTime(duckG.gain.value,t);duckG.gain.linearRampToValueAtTime(on?.3:1,t+(on?.25:.8));}
+ return {duck,set,preload,debug:()=>[...dying.map(t=>[t.name+'(susuyor)',+t.g.gain.value.toFixed(3)]),...tracks.map(t=>[t.name,+t.g.gain.value.toFixed(3)])],state:()=>({mode,curName,decoded:Object.keys(buffers).filter(k=>buffers[k])})};
 })();
 function musicState(){
  if(!cfg.sound||!cfg.music)return MUSIC.set('',0,0);
@@ -219,8 +332,9 @@ function mapView(mini){
   const [x,y]=pos(r,c),here=r===s.row&&c===s.col,avail=!mini&&r===s.row+1&&ok.has(c),seen=vis.has(r+':'+c),near=r<=s.row+1;
   const cls='mnode t-'+n.type+(here?' here':'')+(avail?' avail':'')+(seen?' seen':'')+(r>s.row+1?' fog':'')+(r<=s.row&&!seen?' gone':'')+(avail&&c===mapSel?' sel':'');
   const label=near||n.type==='boss'?nodeName(n):NODE[n.type];
-  nodes+=mini?'<i class="'+cls+'" style="left:'+x+'%;top:'+y+'px">'+icon(n.type)+'</i>':
-   btn(icon(n.type)+(avail||n.type==='boss'||here?'<span class="mlabel">'+(here?'Buradasın':n.type==='boss'?'Kor Çanı':n.type==='route'?ROUTES[n.route][0]:NODE[n.type])+'</span>':''),avail?'msel/'+c:'noop','class="'+cls+'" style="left:'+x+'%;top:'+y+'px" aria-label="'+NODE[n.type]+': '+label+'"',!avail);
+  const pc=(n.name==='Kırık Kule'&&!boy.pieces.tower)||(n.type==='boss'&&!boy.pieces.bell)||(n.type==='event'&&n.event==='chime'&&near&&!boy.pieces.chime)?'<b class="piece" title="Çan Parçası">Ω</b>':'';
+  nodes+=mini?'<i class="'+cls+'" style="left:'+x+'%;top:'+y+'px">'+icon(n.type)+pc+'</i>':
+   btn(icon(n.type)+pc+(avail||n.type==='boss'||here?'<span class="mlabel">'+(here?'Buradasın':n.type==='boss'?'Kor Çanı':n.type==='route'?ROUTES[n.route][0]:NODE[n.type])+'</span>':''),avail?'msel/'+c:'noop','class="'+cls+'" style="left:'+x+'%;top:'+y+'px" aria-label="'+NODE[n.type]+': '+label+'"',!avail);
  }));
  return '<div class="mapwrap'+(mini?' mini':'')+'"><div class="map" style="height:'+H+'px">'+bands+'<svg class="links" width="100%" height="'+H+'" aria-hidden="true">'+paths+'</svg>'+nodes+'</div></div>';
 }
@@ -290,14 +404,16 @@ function battleCtx(){
  const a=s.party?.find(u=>u.id===selected), b=a&&skill>=0?ability(a,skill):null, targets=b?valid(s,a,skill):[];
  return {a,b,targets,t:targets.find(u=>u.id===target)};
 }
+const clueFlags=()=>{const won=Object.keys(boy.ends||{}).length>0;return {forest:!!boy.clue.forest||won,tower:!!boy.clue.tower||won};};
 function sceneView(){
- if(['rest','event','shop'].includes(s.screen))return {region:Math.min(s.step,3),set:s.screen==='rest'?'camp':s.screen,setId:s.screen==='event'?s.event:null,heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp})),foes:[]};
+ if(['rest','event','shop'].includes(s.screen))return {clues:{},region:Math.min(s.step,3),set:s.screen==='rest'?'camp':s.screen,setId:s.screen==='event'?s.event:null,heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp})),foes:[]};
  if(s.screen==='roster')return {region:0,roster:true,heroes:s.pick.map(id=>({id,row:C[id][2],hp:1,selected:false})),foes:[]};
  const {a,targets}=battleCtx(),inBattle=s.screen==='battle'||s.screen==='loss';
  const threats={};
  if(s.screen==='battle')for(const e of alive(s.enemies)){const i=e.intent;if(i&&!i.cancel&&!(!i.big&&e.st.trap)){threats[i.target]=i.big?'big':threats[i.target]||'norm';}}
  return {region:Math.min(s.step,3),
   heroes:s.party.map(u=>({id:u.id,row:u.row,hp:u.hp,selected:u===a&&skill<0||u===a&&!targets.length,chosen:u.id===target,valid:targets.includes(u),threat:threats[u.id],frozen:false})),
+  clues:clueFlags(),keyLit:(boy.parts.Warrior||0)>=1,
   playing,foes:inBattle?s.enemies.map(e=>({aim:s.screen==='battle'&&e.intent&&!e.intent.cancel&&!(!e.intent.big&&e.st.trap)?'h:'+e.intent.target:null,id:e.id,row:e.row,hp:e.hp,heavy:e.intent?.big&&!e.intent.cancel,cancelled:e.intent?.big&&e.intent.cancel,chosen:e.id===target,valid:targets.includes(e),frozen:!!e.st.frozen})):[]};
 }
 function plates(){
@@ -366,7 +482,8 @@ function battlePanel(){
 }
 function panel(){
  if(s.screen==='roster')return '<h2>Kadronu kur <span class="count">'+s.pick.length+'/4</span></h2>'+(urlSeed!=null?'<p class="ask">Paylaşılan harita: '+urlSeed+'. Kadronu seç, aynı geçitte şansını dene.</p>':'')+'<p class="muted small">Seçtiğin kahramanlar sahnede saflarına dizilir.</p><div class="cards">'+
-  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+d[0]+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small></span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
+  Object.entries(C).map(([id,d])=>btn('<span class="gl" style="--c:'+d[4]+'">'+d[5]+'</span><span><b>'+d[0]+'</b> <i class="row">'+ROLE_TAG[d[2]]+'</i><small>'+d[1].split('/ ')[1]+'</small><small class="sk">'+d[6].name+' · '+d[7].name+'</small>'+(boy.given[id]?'<small class="given">Anısını verdi</small>':'')+'</span>','pick/'+id,'class="classcard" aria-pressed="'+s.pick.includes(id)+'"',!s.pick.includes(id)&&s.pick.length===4)).join('')+'</div>'+
+  '<details class="lore"><summary>Kahramanların hikâyesi</summary>'+Object.keys(C).map(id=>{const l=heroLore(boy,id);return '<p><b>'+C[id][0]+'</b> '+l.debt+(l.parts.length?'<span class="parts">'+l.parts.map(x=>'<i>“'+x+'”</i>').join('')+'</span>':'')+(l.parts.length<l.total?'<small class="muted"> · '+l.parts.length+'/'+l.total+' iz</small>':'')+'</p>';}).join('')+'</details>'+
   '<div class="bar sticky">'+btn('Önerilen ekip','recommended')+btn('Sefere başla','start','class="primary"',s.pick.length!==4)+'</div>';
  if(s.screen==='battle')return battlePanel();
  if(s.screen==='reward'){
@@ -374,12 +491,12 @@ function panel(){
  }
  if(s.screen==='map'){
   const ok=choices(s),sel=ok.includes(mapSel)?s.map[s.row+1][mapSel]:null;
-  return '<div class="maphead"><h2>Geçit haritası</h2><small>'+PERDE[Math.min(2,Math.floor((s.row+1)/4))]+'</small></div>'+relicShelf()+mapView(false)+
+  return '<div class="maphead"><h2>Geçit haritası</h2><small><b class="pcount" title="Çan Parçası">Ω '+pieceCount(boy)+'/3</b> · '+PERDE[Math.min(2,Math.floor((s.row+1)/4))]+'</small></div>'+relicShelf()+mapView(false)+
    (sel?'<div class="mapsel"><i class="kind k-'+sel.type+'">'+NODE[sel.type].toUpperCase()+'</i><b>'+nodeName(sel)+'</b><small>'+nodeDesc(sel)+'</small><div class="bar">'+btn('Geri','msel/-1')+btn('Git','go/'+mapSel,'class="primary"')+'</div></div>':'<p class="muted small center">Parlayan bir düğüme dokun.</p>')+partyLine();
  }
  if(s.screen==='event'){
   const e=eventDef(s.event);
-  return '<h2>'+e.title+'</h2><p class="story">'+e.text+'</p><div class="cards one">'+e.opts.map((o,i)=>btn('<b>'+o[0]+'</b><small>'+o[1]+'</small>','ev/'+i,'class="choice"',!canChoose(s,i))).join('')+'</div>'+partyLine();
+  return '<h2>'+e.title+'</h2><p class="story">'+eventText(boy,e.id,e.text)+'</p><div class="cards one">'+e.opts.map((o,i)=>btn('<b>'+o[0]+'</b><small>'+o[1]+'</small>','ev/'+i,'class="choice"',!canChoose(s,i))).join('')+'</div>'+partyLine();
  }
  if(s.screen==='rest'){
   return '<h2>'+(nodeName(node(s)))+'</h2><p class="story">Közün başında bir soluk. Ya yaralarını sar ya da silahını bile.</p><div class="cards one">'+
@@ -390,7 +507,7 @@ function panel(){
   return '<h2>Tüccar</h2><p class="muted small">Kor: <b class="kor">'+s.kor+'</b></p><div class="cards one">'+s.stock.map((o,i)=>offerCard(o,'buy/'+i,o.sold||s.kor<o.price||(o.kind==='relic'&&s.relics.includes(o.id)))).join('')+'</div><div class="bar">'+btn('Ayrıl','leave','class="primary"')+'</div>'+partyLine();
  }
  const won=s.screen==='win',combos=Object.entries(s.combos).map(([name,n])=>name+' ×'+n).join(' · ');
- return '<section class="result"><h2>'+(won?'Geçit açıldı':'Sefer sona erdi')+'</h2><p>'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur · sıra '+(s.row+1)+'/'+s.map.length+' · '+s.kor+' Kor</p>'+
+ return '<section class="result"><h2>'+(won?(boy.last==='free'?HIKAYE.final.titleFree:HIKAYE.final.titleBreak):'Sefer sona erdi')+'</h2><p class="small muted">Çan Parçası '+pieceCount(boy)+'/3</p><p>'+s.fights.length+' savaş · '+s.fights.reduce((a,b)=>a+b,0)+' tur · sıra '+(s.row+1)+'/'+s.map.length+' · '+s.kor+' Kor</p>'+
   mapView(true)+'<h3>Kombolar</h3><p>'+(combos||'Bu sefer kombo tetiklenmedi.')+'</p>'+relicShelf()+'<p class="small muted">'+s.rewards.join(' · ')+'</p><p class="tiny">Harita kodu (seed): '+s.seed+'</p>'+
   '<div class="bar">'+btn('Paylaş','share')+btn('Aynı haritayla yeniden','replay')+'</div><div class="bar">'+btn('Ana menü','home')+btn('Yeni sefer','reset','class="primary"')+'</div></section>';
 }
@@ -416,15 +533,15 @@ function renderInner(){
  Scene3D.sync(sceneView());placePlates();if(!playing)toast();
 }
 function clearSelection(){selected='';skill=-1;target='';pending=null;}
-function commit(){save(KEY,s);render();}
+function commit(){save(KEY,s);render();const o=pendingOzan;pendingOzan='';(o?ozan(o):Promise.resolve()).then(()=>setTimeout(storyBeats,450));}
 function handle(cmd,id,button){
  switch(cmd){
   case 'begin':begin();return;
-  case 'mute':cfg.sound=!cfg.sound;saveCfg();if(cfg.sound){mediaUnlocked=false;mediaSession();SFX.ctx().resume?.();tone('click');}else{silentEl?.pause();mediaUnlocked=false;}render();return;
+  case 'mute':cfg.sound=!cfg.sound;saveCfg();if(!cfg.sound)VOICE.stop();if(cfg.sound){mediaUnlocked=false;mediaSession();SFX.ctx().resume?.();tone('click');}else{silentEl?.pause();mediaUnlocked=false;}render();return;
   case 'fast':fast=cfg.fast=!fast;saveCfg();Scene3D.setSpeed(fast?2.6:1);tone('click');render();return;
   case 'toggle':{
    if(id==='hint'){try{localStorage.removeItem(HINT);}catch{}showHint=true;tone('click');render();return;}
-   cfg[id]=!cfg[id];saveCfg();
+   cfg[id]=!cfg[id];saveCfg();if(id==='voice'&&!cfg.voice)VOICE.stop();
    if(id==='fast'){fast=cfg.fast;Scene3D.setSpeed(fast?2.6:1);}
    if(id==='calm'){Scene3D.setCalm(cfg.calm);document.body.classList.toggle('calm',cfg.calm);}
    if(id==='sound'||id==='music'){SFX.ambient(cfg.sound&&!cfg.music,menu==='title'?3:Math.min(s.step||0,3));}
@@ -440,7 +557,7 @@ function handle(cmd,id,button){
   case 'home':s=fresh();clearSelection();menu='title';titleView='main';intro=false;break;
   case 'pick':s.pick=s.pick.includes(id)?s.pick.filter(x=>x!==id):s.pick.length<4?[...s.pick,id]:s.pick;break;
   case 'recommended':s.pick=[...RECOMMENDED];break;
-  case 'start':if(s.screen==='roster'&&s.pick.length===4){s=newRun(s.pick,urlSeed??undefined);urlSeed=null;showHint=!read(HINT);}break;
+  case 'start':if(s.screen==='roster'&&s.pick.length===4){s=newRun(s.pick,urlSeed??undefined);urlSeed=null;showHint=!read(HINT);pendingOzan=ozanOpening(boy);delete boy.last;saveBoy();}break;
   case 'reset':s=fresh();clearSelection();showHint=false;break;
   case 'unit':{
    if(s.screen!=='battle')return;
@@ -472,11 +589,11 @@ function handle(cmd,id,button){
    return;
   }
   case 'reward':reward(s,Number(id));break;
-  case 'go':if(travel(s,Number(id))){mapSel=-1;tone('click');}break;
+  case 'go':{const st=s.step;if(travel(s,Number(id))){mapSel=-1;tone('click');if(s.step>st&&HIKAYE.ozan.act[s.step])pendingOzan=HIKAYE.ozan.act[s.step];}break;}
   case 'msel':mapSel=Number(id);tone('click');render();return;
-  case 'replay':{const ids=s.party.map(u=>u.id),sd=s.seed;s=newRun(ids,sd);clearSelection();showHint=false;break;}
+  case 'replay':{const ids=s.party.map(u=>u.id),sd=s.seed;s=newRun(ids,sd);clearSelection();showHint=false;pendingOzan=ozanOpening(boy);delete boy.last;saveBoy();break;}
   case 'share':shareRun();return;
-  case 'ev':{const b=snapshot(),title=eventDef(s.event)?.title;if(eventPick(s,Number(id)))setTimeout(()=>outcome(b,title),60);break;}
+  case 'ev':{const b=snapshot(),title=eventDef(s.event)?.title,evId=s.event;if(eventPick(s,Number(id))){setTimeout(()=>outcome(b,title),60);if(evId==='chime'&&Number(id)===0&&addPiece(boy,'chime')){saveBoy();setTimeout(pieceBanner,1500);}}break;}
   case 'rest':{const b=snapshot();if(rest(s,id)&&id==='heal')setTimeout(()=>outcome(b,'Dinlendiniz'),60);break;}
   case 'buy':{const b=snapshot();if(buy(s,Number(id)))setTimeout(()=>outcome(b,'Satın alındı'),60);break;}
   case 'leave':leaveShop(s);break;
@@ -494,7 +611,8 @@ Scene3D.init($('#stage'),placePlates);Scene3D.setSpeed(fast?2.6:1);Scene3D.setCa
 $('#stage').addEventListener('click',event=>{
  if(event.target.closest('button')||locked||playing)return;
  if(s.screen!=='battle')return;
- const key=Scene3D.pick(event.clientX,event.clientY);if(!key)return;
+ const key=Scene3D.pick(event.clientX,event.clientY);
+ if(!key){const c=Scene3D.pickClue(event.clientX,event.clientY);if(c&&HIKAYE.clues[c]&&!document.querySelector('.say'))say('c:'+c,HIKAYE.clues[c],'İZ');return;}
  const id=key.slice(2),u=find(s,id);
  if(s.screen==='battle'&&u&&u.hp&&(skill<0?s.party.includes(u):valid(s,s.party.find(x=>x.id===selected),skill).includes(u)))handle('unit',id);
 });
@@ -519,10 +637,10 @@ function renderTitle(){
   inner='<p class="ask">Devam eden sefer silinecek.<br><small>'+runLabel()+'</small></p>'+btn('<b>Evet, yeni sefer</b>','new/yes','class="primary big"')+btn('Vazgeç','view/main','class="big"');
  }else if(titleView==='settings'){
   const tg=(k,label,sub)=>btn('<span><b>'+label+'</b><small>'+sub+'</small></span><i class="sw'+(cfg[k]?' on':'')+'"></i>','toggle/'+k,'class="toggle" role="switch" aria-checked="'+!!cfg[k]+'"');
-  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
+  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('voice','Anlatıcı sesi','Ozanın sesi (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
    btn('<span><b>Hakkında ve lisanslar</b><small>Müzik, kullanılan kütüphaneler, yapay zekâ beyanı</small></span>','view/about','class="toggle"')+btn('<span><b>İpuçlarını yeniden göster</b><small>İlk savaş ipucu tekrar çıkar</small></span>','toggle/hint','class="toggle"')+'<p class="tiny">Görüntü kalitesi: '+['düşük','orta','yüksek'][Scene3D.quality()]+' (otomatik)</p>'+btn('Geri','view/main','class="big"');
  }else if(titleView==='about'){
-  inner='<h3>Hakkında</h3><div class="how about"><p><b>Kül Geçidi</b> · Türkçe sıra tabanlı taktik roguelite.</p><p><b>Müzik:</b> Açılış, keşif, savaş, elit ve boss temaları ElevenLabs Eleven Music ile üretilmiştir. Diğer ezgiler oyunun içinde, Hicaz makamında kodla üretilir.</p><p><b>Yapay zekâ beyanı:</b> Müzikler yapay zekâyla üretildi; oyunun kodu, 3D modelleri ve görselleri yapay zekâ desteğiyle geliştirildi.</p><p><b>Yazı tipleri:</b> Cihazın sistem yazı tipleri kullanılır; oyuna yazı tipi gömülmemiştir.</p><h4>three.js</h4><p>3D görüntü three.js ile çizilir.</p><p class="lic">The MIT License</p><p>Copyright © 2010-2026 three.js authors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+btn('Geri','view/settings','class="big"');
+  inner='<h3>Hakkında</h3><div class="how about"><p><b>Kül Geçidi</b> · Türkçe sıra tabanlı taktik roguelite.</p><p><b>Müzik:</b> Açılış, keşif, savaş, elit ve boss temaları ElevenLabs Eleven Music ile üretilmiştir. Diğer ezgiler oyunun içinde, Hicaz makamında kodla üretilir. Ozanın sesi ElevenLabs metinden konuşmaya (Kaan sesi) ile üretilmiştir.</p><p><b>Yapay zekâ beyanı:</b> Müzikler yapay zekâyla üretildi; oyunun kodu, 3D modelleri ve görselleri yapay zekâ desteğiyle geliştirildi.</p><p><b>Yazı tipleri:</b> Cihazın sistem yazı tipleri kullanılır; oyuna yazı tipi gömülmemiştir.</p><h4>three.js</h4><p>3D görüntü three.js ile çizilir.</p><p class="lic">The MIT License</p><p>Copyright © 2010-2026 three.js authors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+btn('Geri','view/settings','class="big"');
  }else if(titleView==='help'){
   inner='<h3>Nasıl oynanır</h3><ol class="how"><li><b>Kadro:</b> dört kahraman seç. Ön saf yakın dövüşe girer, arka saf menzilli ve destekle oynar.</li><li><b>Niyeti oku:</b> düşmanın üstündeki kart hedefi ve hasarı söyler. Kırmızı iz ağır saldırının kime geleceğini gösterir.</li><li><b>Hamle:</b> kahraman → yetenek → hedef → önizlemeyi oku → Onayla. Her kahraman turda bir kez oynar.</li><li><b>Kombolar:</b> Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet anlık tik verir. Yosun Dikişi → Yemin Duvarı kalkanı büyütür.</li><li><b>Sefer:</b> iki savaş, yol ayrımı, Kırık Kule ve Kor Çanı. Her zaferden sonra bir ödül seç.</li></ol>'+btn('Geri','view/main','class="big"');
  }
@@ -545,7 +663,7 @@ setInterval(()=>{
 function begin(){
  if(!splash)return;splash=false;intro=true;
  try{if(cfg.sound){mediaSession();const c=SFX.ctx();if(c.state!=='running')c.resume();}}catch{}
- Scene3D.restartTitle();render();
+ Scene3D.restartTitle();render();setTimeout(()=>VOICE.preload(),4500);
  setTimeout(()=>{if(menu==='title'&&!splash){gongOn=true;tone('gong');Scene3D.shakeIt(.15);render();setTimeout(()=>{gongOn=false;if(menu==='title')render();},1900);}},1300);
  setTimeout(()=>{if(intro){intro=false;if(menu==='title')render();}},3600);
 }
@@ -648,7 +766,7 @@ async function playEnemy(ev){
 }
 async function celebrate(){
  if(s.screen==='reward'||s.screen==='win'){
-  banner(s.screen==='win'?'Geçit açıldı':'Zafer',s.screen==='win'?'Kor Çanı sustu':'Savaş kazanıldı','win');
+  banner('Zafer',s.screen==='win'?'Kor Çanı sustu':'Savaş kazanıldı','win');
   alive(s.party).forEach((u,i)=>setTimeout(()=>Scene3D.play('h:'+u.id,'cheer',null),i*120));
   tone('win');await wait(1500);
  }else if(s.screen==='loss'){banner('Yenilgi','Kül geçidi kapandı','loss');tone('loss');await wait(1400);}
@@ -663,13 +781,17 @@ async function perform(kind,fn,meta){
   if(kind==='act')await playAct(meta,ev,before);
   else await playEnemy(ev);
   vs=clone(s);vs.screen='battle';render();
+  await fallLines(before);
   await celebrate();
+  if(s.screen==='loss'){const t=ozanLoss(boy,s.step);saveBoy();await ozan(t);}
+  if(s.screen==='reward'&&node(s).name==='Kırık Kule'&&addPiece(boy,'tower')){saveBoy();await pieceBanner();}
+  if(s.screen==='win'){if(addPiece(boy,'bell')){saveBoy();await pieceBanner();}await finale();}
  }catch(err){console.error(err);}
  vs=null;playing=false;locked=false;document.body.classList.remove('playing');
  if(s.screen==='battle'){
   if(kind==='end')banner('Tur '+s.turn,'Senin turun','turn');
   const next=s.party.find(u=>u.hp&&!u.acted);selected=next?next.id:'';
  }
- render();
+ render();setTimeout(storyBeats,300);
 }
 render();
