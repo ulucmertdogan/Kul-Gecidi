@@ -13,10 +13,10 @@ const Scene3D=(()=>{
  const tmp=new T.Vector3();
  function makeClock(){let last=performance.now(),el=0;return {getDelta(){const n=performance.now(),d=(n-last)/1000;last=n;el+=d;this.elapsedTime=el;return d;},elapsedTime:0};}
  /* ---------- yardımcılar ---------- */
- const mats=new Map();
+ const mats=new Map();let SMOOTH=false;
  function M(c,o={}){
-  const k=c+'|'+JSON.stringify(o);
-  if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,flatShading:true,roughness:o.r??.85,metalness:o.m??0,emissive:o.e||'#000000',emissiveIntensity:o.ei??1,transparent:o.op!=null,opacity:o.op??1,depthWrite:o.op==null,side:o.ds?T.DoubleSide:0}));
+  const k=c+'|'+JSON.stringify(o)+(SMOOTH?'|s':'');
+  if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,flatShading:!SMOOTH,roughness:o.r??(SMOOTH?.7:.85),metalness:o.m??0,emissive:o.e||'#000000',emissiveIntensity:o.ei??1,transparent:o.op!=null,opacity:o.op??1,depthWrite:o.op==null,side:o.ds?T.DoubleSide:0}));
   return mats.get(k);
  }
  const own=(c,o={})=>M(c,o).clone();
@@ -51,9 +51,10 @@ const Scene3D=(()=>{
  }
  const grp=(parent,p=[0,0,0],r=[0,0,0])=>{const g=new T.Group();g.position.set(...p);g.rotation.set(...r);parent.add(g);return g;};
  const B=(w,h,d)=>new T.BoxGeometry(w,h,d);
- const Cy=(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,n);
- const Co=(r,h,n=6)=>new T.ConeGeometry(r,h,n);
- const Ic=(r,d=0)=>new T.IcosahedronGeometry(r,d);
+ const Cy=(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,SMOOTH?Math.max(n,16):n);
+ const Co=(r,h,n=6)=>new T.ConeGeometry(r,h,SMOOTH?Math.max(n,14):n);
+ const Ic=(r,d=0)=>new T.IcosahedronGeometry(r,SMOOTH?Math.max(d,2):d);
+ const Ca=(r,l)=>new T.CapsuleGeometry(r,Math.max(.01,l),6,12);
  const Do=r=>new T.DodecahedronGeometry(r,0);
  const Oc=r=>new T.OctahedronGeometry(r,0);
  function hash(x,y){const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);}
@@ -193,7 +194,7 @@ const Scene3D=(()=>{
   const skin=M(o.skin||'#d8ae86'),cloth=M(o.cloth),trim=M(o.trim||'#3b2d22'),boot=M(o.boot||'#2a201a');
   rig.body=grp(g);
   if(o.robe){rig.skirt=part(rig.body,Cy(.3*b,(o.flare||.52)*b,leg+.16,9),cloth,[0,(leg+.16)/2,0]);}
-  else for(const sx of [-1,1]){const l=grp(rig.body,[sx*.14*b,leg,0]);part(l,B(.2*b,leg,.24),M(o.legc||'#3a2e26'),[0,-leg/2,0]);part(l,B(.24*b,.13,.32),boot,[0,-leg+.06,.04]);rig[sx<0?'legL':'legR']=l;}
+  else for(const sx of [-1,1]){const l=grp(rig.body,[sx*.14*b,leg,0]);part(l,SMOOTH?Ca(.105*b,leg-.2*b):B(.2*b,leg,.24),M(o.legc||'#3a2e26'),[0,-leg/2,0]);part(l,B(.24*b,.13,.32),boot,[0,-leg+.06,.04]);rig[sx<0?'legL':'legR']=l;}
   rig.torso=grp(rig.body,[0,leg,0]);if(o.hunch)rig.torso.rotation.x=o.hunch;
   part(rig.torso,o.round?new T.SphereGeometry(.4*b,9,7):Cy(.36*b,.25*b,tl,7),cloth,[0,o.round?.32:tl/2,0],[0,0,0],o.round?[1,.95,.9]:1);
   part(rig.torso,Cy(.27*b,.27*b,.1,8),trim,[0,.06,0]);
@@ -203,7 +204,7 @@ const Scene3D=(()=>{
   const sw=o.round?.4:.42;
   for(const sx of [-1,1]){
    const p=grp(rig.torso,[sx*sw*b,o.round?.5:tl-.08,0]);
-   part(p,B(.16*b,.5,.18),cloth,[0,-.23,0]);
+   part(p,SMOOTH?Ca(.085*b,.34):B(.16*b,.5,.18),cloth,[0,-.23,0]);
    part(p,Ic(.085,0),skin,[0,-.52,0]);
    rig[sx<0?'armL':'armR']=p;
   }
@@ -456,9 +457,16 @@ const Scene3D=(()=>{
    g.userData.float=.15;
    return {g,h:2.6,rig,glow:[ember]};}
  };
+ const outlineMat=new T.ShaderMaterial({side:T.BackSide,uniforms:{c:{value:new T.Color('#140a06')},w:{value:.022}},
+  vertexShader:'uniform float w;void main(){vec3 p=position+normalize(normal)*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+  fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
+ function addOutline(g){
+  const list=[];g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&o.material.blending!==T.AdditiveBlending&&!o.isOutline)list.push(o);});
+  for(const m of list){const sc=Math.max(m.scale.x,m.scale.y,m.scale.z)||1;const o=new T.Mesh(m.geometry,outlineMat);o.isOutline=true;o.castShadow=false;o.raycast=()=>{};if(sc>2.5)continue;m.add(o);}
+ }
  function ringMesh(r,w){const m=new T.Mesh(new T.RingGeometry(r,r+w,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,fog:false}));m.rotation.x=-Math.PI/2;m.position.y=.03;return m;}
  function makeUnit(key,id,side){
-  const def=side==='h'?HERO[id]:FOE[id];const made=def();const g=made.g;
+  const def=side==='h'?HERO[id]:FOE[id];SMOOTH=id!=='bell'&&id!=='stone';let made;try{made=def();}finally{SMOOTH=false;}const g=made.g;if(quality>0)addOutline(g);
   const root=new T.Group();root.add(g);
   const scale=side==='h'?.82:({stone:1.08,root:1,bell:1.1,moth:1.35,mire:1.15,ash:1.15,wolf:1.2,widow:1.25,beetle:1.15,archer:1,envoy:1.05}[id]||1);g.scale.setScalar(scale);
   const r=side==='e'&&id==='bell'?1.5:side==='e'&&(id==='root'||id==='stone')?1:.72;
