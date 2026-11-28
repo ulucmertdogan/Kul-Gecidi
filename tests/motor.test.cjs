@@ -71,42 +71,77 @@ assert(tip(['Hunter','Warlock','Mage','Shaman']).includes('tahmini hasarı'));
 s=rec();while(s.screen==='battle')step(s);assert.equal(s.screen,'loss');
 assert.equal(act(s,'Mage',1,'stone',s.serial),false);
 cases.push('Pas geçme ile yenilgi ve sonuçta savaş girdisi kilidi.');
-function complete(ids,path,rewards){
- const begin=Date.now();let s=newRun(ids);
- const hp=[];
- for(let i=0;i<100&&s.screen!=='win'&&s.screen!=='loss';i++){
-  if(s.screen==='reward'){
-   hp.push(s.party.map(x=>x.hp));
-   s=clone(s);assert(reward(s,rewards[s.step]));continue;
+// Haritalı sefer botu: aynı seed aynı sonucu verir.
+function fightTurn(s){
+ for(const a of [...alive(s.party)].sort((a,b)=>['Hunter','Paladin','Druid','Warrior'].indexOf(b.id)-['Hunter','Paladin','Druid','Warrior'].indexOf(a.id))){
+  if(s.screen!=='battle')break;
+  const e=alive(s.enemies);
+  const threat=e.find(x=>x.intent.big&&!x.intent.cancel);
+  const guardTarget=threat&&find(s,threat.intent.target);
+  const weak=alive(s.party).sort((l,r)=>l.hp/l.max-r.hp/r.max)[0];
+  let moves=a.id==='Warrior'?[1,2]:a.id==='Paladin'?[2]:a.id==='Druid'?[2]:a.id==='Hunter'?[1,0,2]:a.id==='Warlock'?[0,1,2]:a.id==='Mage'?[1,2]:a.id==='Rogue'?[1,0,2]:[0,2];
+  if(a.id==='Hunter'&&(find(s,'Warlock')||find(s,'Rogue'))&&a.cd[0]===0)moves=[0,1,2];
+  if(a.id==='Paladin'){if(guardTarget&&guardTarget.hp<40)moves=[0,1,2];else if(weak.max-weak.hp>=10)moves=[1,2];}
+  if(a.id==='Druid'&&weak.hp<weak.max-8&&!weak.st.hot)moves=[0,2];
+  if(a.id==='Druid'&&a.hp<a.max*.5)moves=[1,0,2];
+  if(a.id==='Warrior'&&guardTarget&&guardTarget.hp<30&&guardTarget!==a)moves=[0,1,2];
+  if(a.id==='Shaman'&&find(s,'Mage')&&find(s,'Warrior'))moves=[0,2];
+  for(const k of moves){
+   const eligible=valid(s,a,k);
+   const b=ability(a,k);
+   const target=(b.kind==='guard'||b.kind==='shield'?eligible.find(x=>x===guardTarget):b.kind==='clean'||b.kind==='hot'?eligible.find(x=>x===weak):null)||eligible.sort((l,r)=>l.hp-r.hp)[0];
+   if(target){act(s,a.id,k,target.id,s.serial);break;}
   }
-  if(s.screen==='path'){assert(choosePath(s,path));continue;}
-  for(const a of [...alive(s.party)].sort((a,b)=>['Hunter','Paladin','Druid','Warrior'].indexOf(b.id)-['Hunter','Paladin','Druid','Warrior'].indexOf(a.id))){
-   if(s.screen!=='battle')break;
-   const e=alive(s.enemies);
-   const threat=e.find(x=>x.intent.big);
-   const guardTarget=threat&&find(s,threat.intent.target);
-   const weak=alive(s.party).sort((l,r)=>l.hp-r.hp)[0];
-   let moves=a.id==='Warrior'?[1,2]:a.id==='Paladin'?[2]:a.id==='Druid'?[2]:a.id==='Hunter'?[1,0,2]:a.id==='Warlock'?[0,1,2]:a.id==='Mage'?[1,2]:[0,2];
-   if(a.id==='Hunter'&&find(s,'Warlock')&&valid(s,find(s,'Warlock'),1).length&&a.cd[0]===0)moves=[0,1,2];
-   if(a.id==='Paladin'&&s.step>0){if(guardTarget&&guardTarget.hp<35)moves=[0,1,2];else if(weak.max-weak.hp>=10)moves=[1,2];}
-   if(a.id==='Druid'&&s.step>0&&weak.hp<weak.max-8&&!weak.st.hot)moves=[0,2];
-   if(a.id==='Warrior'&&s.step===3&&guardTarget&&guardTarget.hp<28)moves=[0,1,2];
-   for(const k of moves){
-    const eligible=valid(s,a,k);
-    const b=ability(a,k);
-    const target=(b.kind==='guard'||b.kind==='shield'?eligible.find(x=>x===guardTarget):b.kind==='clean'||b.kind==='hot'?eligible.find(x=>x===weak):null)||eligible.sort((l,r)=>l.hp-r.hp)[0];
-    if(target){perform(s,a.id,k,target.id);break;}
-   }
-  }
-  if(s.screen==='battle')step(s);
  }
- if(!QUIET)console.log(ids.join('/')+' '+path+' '+s.screen, s.fights,s.rewards,hp,s.party.map(x=>x.hp),s.combos,'ms',Date.now()-begin);
- RESULTS.push(JSON.stringify([ids,path,s.screen,s.fights,s.rewards,hp,s.party.map(x=>x.hp),s.combos]));
- assert.equal(s.screen,'win');
- assert.equal(s.rewards.length,3);
+ if(s.screen==='battle')endTurn(s,s.serial);
 }
-complete(['Warrior','Paladin','Druid','Hunter'],'safe',['salve','ward','salve']);
-complete(['Hunter','Warlock','Mage','Shaman'],'risk',['edge','salve','hex']);
+function avgHp(s){const l=alive(s.party);return l.reduce((x,u)=>x+u.hp/u.max,0)/Math.max(1,s.party.length);}
+function play(ids,seed){
+ let s=newRun(ids,seed);
+ for(let i=0;i<600&&s.screen!=='win'&&s.screen!=='loss';i++){
+  s=clone(s);
+  if(s.screen==='battle'){fightTurn(s);continue;}
+  if(s.screen==='reward'){const o=s.offer;const lo=avgHp(s)<.55;let k=o.findIndex(x=>x.kind===(lo?'heal':'relic'));if(k<0)k=o.findIndex(x=>x.kind==='up');if(k<0)k=0;assert(reward(s,k));continue;}
+  if(s.screen==='map'){
+   const opts=choices(s),hp=avgHp(s),dead=s.party.some(u=>!u.hp);
+   const score=c=>{const t=s.map[s.row+1][c].type;return t==='rest'?(hp<.7||dead?5:1):t==='shop'?(s.kor>=30?3:0):t==='event'?2:t==='elite'?(hp>.75?2.5:-1):t==='route'?(s.map[s.row+1][c].route==='safe'?(hp<.8?2:1):(hp<.8?1:2)):1.5;};
+   assert(travel(s,opts.slice().sort((x,y)=>score(y)-score(x))[0]));continue;
+  }
+  if(s.screen==='event'){const hp=avgHp(s);const k=hp<.6&&canChoose(s,1)?1:canChoose(s,0)?0:1;assert(eventPick(s,k));continue;}
+  if(s.screen==='rest'){if(!rest(s,avgHp(s)<.8||s.party.some(u=>!u.hp)?'heal':'up'))rest(s,'heal');continue;}
+  if(s.screen==='shop'){const i=s.stock.findIndex(o=>!o.sold&&s.kor>=o.price&&(o.kind!=='heal'||avgHp(s)<.6));if(i>=0)buy(s,i);else leaveShop(s);continue;}
+ }
+ return s;
+}
+function survey(ids,seeds){
+ let wins=0;const rows=[];
+ for(const sd of seeds){const s=play(ids,sd);if(s.screen==='win')wins++;rows.push([sd,s.screen,s.fights.length,s.row,s.party.map(u=>u.hp).join('/'),s.kor,s.rewards.length,JSON.stringify(s.combos)]);RESULTS.push(JSON.stringify(rows.at(-1)));}
+ return {wins,rows};
+}
+const SEEDS=Array.from({length:20},(_,i)=>1000+i*7919);
+const TEAMS=[['Warrior','Paladin','Druid','Hunter'],['Hunter','Warlock','Mage','Shaman'],RECOMMENDED,['Rogue','Hunter','Warrior','Paladin']];
+globalThis.SURVEY=TEAMS.map(ids=>({ids,...survey(ids,SEEDS)}));
+if(!QUIET)for(const r of SURVEY)console.log(r.ids.join('/')+': '+r.wins+'/'+SEEDS.length+' zafer');
+// Haritanın yapısal doğruluğu
+{const s=newRun(RECOMMENDED,42),t=newRun(RECOMMENDED,42);assert.deepEqual(s.map,t.map);assert.equal(s.map.length,11);
+ for(let r=0;r+1<s.map.length;r++){s.map[r].forEach(n=>assert(n.links.length>0));s.map[r+1].forEach((n,b)=>assert(s.map[r].some(p=>p.links.includes(b))));}
+ assert.equal(s.map[0][0].name,'Taş Eşik');assert.deepEqual(s.map[0][0].foes,['stone','moth']);assert.equal(s.map[10][0].type,'boss');
+ cases.push('Harita: 11 sıra, aynı seed aynı harita, her düğüme yol var, ilk savaş Taş Eşik, son Kor Çanı.');}
+// Rogue: zehir ve Gölge Avı
+{let s=newRun(['Rogue','Hunter','Warrior','Paladin'],5);
+ perform(s,'Rogue',0,'stone');assert.equal(find(s,'stone').hp,36);assert.deepEqual(find(s,'stone').st.poison,{left:3,power:3});
+ step(s);assert.equal(find(s,'stone').hp,33);
+ perform(s,'Hunter',0,'stone');perform(s,'Rogue',1,'stone');assert.equal(find(s,'stone').hp,33-8-18);assert.equal(s.combos['Gölge Avı'],1);
+ cases.push('Rogue: Zehir 3 tur × 3, İşaretli hedefe Gölgeden Vuruş 18 ve Gölge Avı.');}
+// Yeni düşmanlar
+{let s=newRun(RECOMMENDED,1);s.enemies=['beetle','envoy'].map(id=>({id,name:FOES[id][0],row:FOES[id][1],max:FOES[id][2],hp:FOES[id][2],st:{},shield:FOES[id][8]?.armor||0,pal:0}));intent(s);
+ assert.equal(find(s,'beetle').shield,8);perform(s,'Mage',1,'beetle');assert.equal(find(s,'beetle').hp,30-9);
+ step(s);assert.equal(find(s,'beetle').hp,27);
+ cases.push('Taş Böceği 8 kalkanla başlar; Kor Elçisi en yaralı müttefiki 6 iyileştirir.');}
+// Yükseltme ve kalıntı
+{let s=newRun(RECOMMENDED,3);find(s,'Warrior').up.push('w1');assert.equal(ability(find(s,'Warrior'),1).power,16);
+ applyOffer(s,{kind:'relic',id:'bell'});assert.equal(intentDamage(s,find(s,'stone')),11);
+ cases.push('Yükseltme gücü değiştirir; Çan Parçası ağır saldırıyı 14 → 11 yapar.');}
 if(!QUIET)for(const line of cases)console.log(line);
 `;
 function suite(withPlayback){
@@ -123,10 +158,12 @@ function suite(withPlayback){
 const plain=suite(false);
 const played=suite(true);
 assert.deepEqual(played.RESULTS,plain.RESULTS);
+for(const r of plain.SURVEY.slice(0,2))assert(r.wins>=10,'Şartname kadrosu '+r.ids.join('/')+' 20 seed içinde en az 10 zafer almalı (bot): '+r.wins);
 const ev=played.__EV;
 assert(ev.some(e=>e.k==='combo'&&e.name==='Buz Kırığı'));
 assert(ev.some(e=>e.k==='combo'&&e.name==='İs Yankısı'));
 assert(ev.some(e=>e.k==='combo'&&e.name==='Yosunlu Yemin'));
+assert(ev.some(e=>e.k==='combo'&&e.name==='Gölge Avı'));
 assert(ev.some(e=>e.k==='hit'&&e.abs===14&&e.dmg===0));
 assert(ev.filter(e=>e.k==='hit').every(e=>e.dmg>=0&&e.abs>=0&&e.hp>=0));
 console.log('Oynatma katmanı: motor sonuçları birebir aynı, '+ev.length+' olay kaydedildi, üç kombo ve 14 kalkan emilimi olay olarak görüldü.');

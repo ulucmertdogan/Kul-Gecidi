@@ -119,3 +119,31 @@ Tarayıcı koşularında sayfa hatası yok ve 390 px'te yatay taşma yok (her ey
 1. **Gerçek iPhone'da kare hızı ve dokunma ölçümü.** Özellikle Kor Çanı sahnesinde nokta ışıklar ve gölgeler en ağır yük. Uyarlanır kalite tetikleniyor mu, bakılmalı.
 2. **İlk kez oynayan birkaç kişiyle süre ve kararsızlık gözlemi.** Önizleme ve ölümcül uyarısının hedef → Onayla arasındaki duraksamayı kısaltıp kısaltmadığı ve Buz Kırığı'nın ipucusuz keşfedilip keşfedilmediği gözlenmeli.
 3. **Agresif ekip boss'ta kırılgan.** Tarayıcı koşusunda Hunter 3, Mage 8 canla bitirdi; Node senaryosunda Hunter düştü. Ağır vuruşa karşı Warlock ve Mage için ek bir savunma aracı veya ödül seçeneği denenmeli.
+
+
+## Harita sürümü (ozellik/harita-ve-yukseltmeler)
+
+**Botla otomatik seferler (Node, 20 seed, `npm test`):**
+
+| Kadro | Zafer |
+|---|---|
+| Warrior · Paladin · Druid · Hunter | 20/20 |
+| Hunter · Warlock · Mage · Shaman | 13/20 |
+| Shaman · Mage · Warrior · Paladin | 20/20 |
+| Rogue · Hunter · Warrior · Paladin | 20/20 |
+
+Test, şartnamedeki iki kadronun 20 seed içinde en az 10 zafer almasını şart koşar. Bot basit bir oyuncudur; insan oyuncunun oranı farklı olabilir. Paladin içeren ekipler bilinçli olarak rahattır; zorluk kademeleri (Kor Seviyesi) ayrı bir dalda planlanmıştır.
+
+**Chrome, 390 px, 3D ve animasyonlar açık, arayüze tıklanarak tam haritalı sefer:**
+
+| Kadro | Savaş | Eylem | Sonuç |
+|---|---|---|---|
+| Shaman · Mage · Warrior · Paladin | 5 | 65 | Zafer |
+| Rogue · Hunter · Warrior · Paladin | 6 | 84 | Zafer |
+| Rogue · Warlock · Druid · Paladin | 7 | 116 | Zafer |
+| Warrior · Paladin · Druid · Hunter | 5 | 56 | Zafer |
+| Hunter · Warlock · Mage · Shaman | 6 | 76 | Zafer, İs Yankısı ×6, iki kahraman düştü |
+
+Bu koşuların hiçbirinde sayfa hatası ya da 390 px'te yatay taşma olmadı. İlk savaşın iki 14 hasar çözümü, üç kombo sınırı, kayıt ve geri yükleme testleri değişmeden geçiyor. Kayıt anahtarı `kul-gecidi-2` oldu. Eski sürümde yarım kalan bir sefer varsa menüde bildirilir ve yeni sefer başlar.
+
+**İlk oyuncu süresi ölçülmedi.** Haritalı sefer için tasarım hedefi yaklaşık 15 dakikadır.
