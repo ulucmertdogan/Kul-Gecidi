@@ -1,0 +1,44 @@
+# Kül Geçidi — Claude için çalışma kuralları
+
+Türkçe, mobil öncelikli, sıra tabanlı taktik roguelite. Three.js ile 3D, tek dosya olarak yayınlanır.
+Canlı adres: https://ulucmertdogan.github.io/Kul-Gecidi/ (GitHub Pages, `main` dalının kökündeki `index.html`).
+
+## Yapı
+
+| Yol | Ne |
+|---|---|
+| `src/rules.js` | Savaş motoru ve veri (sınıflar, düşmanlar, ödüller). DOM'dan bağımsız. Testlerin okuduğu tek kaynak. |
+| `src/scene.js` | 3D sahne: bölgeler, modeller, pozlar, efektler, kamera. Yalnızca durumu çizer, kural içermez. |
+| `src/ui.js` | Menü, paneller, oynatma katmanı (motoru çalıştırır, olayları sahnede sırayla oynatır), ses. |
+| `src/style.css` | Arayüz stili, 390 px portre öncelikli. |
+| `src/vendor/three.min.js` | Kırpılmış three.js r187 (`npm run three` ile yeniden üretilir). |
+| `build.cjs` | `src/` içinden kökteki `index.html` dosyasını üretir. **index.html elle düzenlenmez.** |
+| `tests/motor.test.cjs` | Motor testleri + oynatma katmanının motoru değiştirmediği testi. |
+| `tests/tarayici_test.py` | Playwright + Chrome ile tam sefer (390 px). |
+| `docs/` | Şartname, tasarım, doğrulama raporu, ekran görüntüleri. |
+
+## Her değişiklikte
+
+1. Kaynağı `src/` altında değiştir, sonra `npm test` çalıştır. Bu komut derleme yapar ve motor testlerini koşturur.
+2. Oynanış veya arayüz değiştiyse `npm run test:tarayici` çalıştır. 390 px'te yatay taşma ve sayfa hatası olmamalı.
+3. Derlenmiş `index.html` dosyasını kaynakla birlikte commit et, çünkü Pages bu dosyayı yayınlar.
+
+## Değişmez kurallar
+
+- `docs/Kul_Gecidi_Claude_Prompt.md` içindeki kesin savaş kuralları korunur:
+  - İlk savaşın 14 hasarlık iki çözümü
+  - Üç kombonun sınırları
+  - Kayıt ve geri yükleme
+  - İki kadroyla (Warrior/Paladin/Druid/Hunter ve Hunter/Warlock/Mage/Shaman) seferin tamamlanabilirliği
+- Kural değişikliği yalnızca `src/rules.js` içinde yapılır ve testi aynı commit'te güncellenir.
+- Tek dosya, çevrimdışı çalışır. Dış CDN, font veya görsel bağlantısı eklenmez.
+- Arayüz metinleri Türkçedir. Dokunma alanları en az 44 × 44 px. `prefers-reduced-motion` ve "Hareketi azalt" ayarı desteklenir.
+- Karakter tonu karışıktır: sevimli/tıknaz ve sert/karanlık bir arada. Tek tipe indirgenmez.
+- Kayıt anahtarları (`kul-gecidi-1`, `kul-gecidi-ipucu-1`, `kul-gecidi-ayar`) değişirse eski kayıtlar için geçiş yazılır.
+
+## Çalışma biçimi
+
+- Kullanıcı, işi aşama aşama ilerletmeyi sever. Uygulamadan önce tasarım sorularını sor, her aşamadan sonra 390 px ekran görüntüsüyle onay al.
+- Bakış açısı: 15–20 yıllık deneyime sahip bir oyun tasarımcısı. Okunurluk, oyun hissi, tempo ve tekrar oynanabilirlik ön planda.
+- Özellikler ayrı dallarda (`ozellik/...`) geliştirilir ve PR ile `main`'e alınır.
+- Bu repo bağımsızdır. Pumpz (Pompa-Oyun) reposuna dokunulmaz.

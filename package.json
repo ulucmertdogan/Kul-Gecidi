@@ -1,0 +1,15 @@
+{
+  "name": "kul-gecidi",
+  "private": true,
+  "description": "Kül Geçidi · Türkçe, mobil öncelikli sıra tabanlı taktik roguelite",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node build.cjs && node tests/motor.test.cjs",
+    "test:tarayici": "python3 tests/tarayici_test.py",
+    "three": "esbuild tools/three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=src/vendor/three.min.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}
