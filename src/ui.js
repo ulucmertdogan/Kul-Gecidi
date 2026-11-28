@@ -6,7 +6,7 @@ try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(old&&['battle','rewar
 const $=q=>document.querySelector(q);
 function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
-const CFG='kul-gecidi-ayar';const cfg=Object.assign({sound:false,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
+const CFG='kul-gecidi-ayar';const cfg=Object.assign({music:true,sound:false,fast:!!read('kul-gecidi-hizli'),calm:false},read(CFG)||{});
 let fast=cfg.fast,vs=null,playing=false,menu='title',titleView='main',intro=true,gongOn=false;
 const saveCfg=()=>save(CFG,cfg);
 let mapSel=-1,urlSeed=null;try{const q=new URLSearchParams(location.search).get('seed');if(q&&/^-?\d{1,10}$/.test(q))urlSeed=Number(q)|0;}catch{}
@@ -45,9 +45,101 @@ const SFX=(()=>{
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=buf();s.loop=true;f.type='lowpass';f.frequency.value=[420,300,520,240][region]??350;f.Q.value=.7;
   g.gain.value=.0001;g.gain.setTargetAtTime([.05,.06,.045,.07][region]??.05,c.currentTime,1.2);s.connect(f).connect(g).connect(master);s.start();amb={s,g,region};
  }
- return {play(n){try{P[n]?.();}catch{}},ambient};
+ return {play(n){try{P[n]?.();}catch{}},ambient,ctx:()=>A(),out:()=>master};
 })();
 function tone(type){if(cfg.sound&&type)SFX.play(type);}
+/* ---------- müzik: açılış/boss için gömülü parçalar, diğer yerlerde Hicaz makamında tepkili müzik ---------- */
+const MUSIC=(()=>{
+ let ctx,bus,trackGain,nb,mode='',region=0,tension=0,timer=0,step=0,next=0,cur=null,curName='',phrase=[],want={mode:'',region:0,tension:0};
+ const buffers={},loading={};
+ const ROOT=[146.83,130.81,164.81,110];
+ const HICAZ=[0,1,4,5,7,8,10,12,13,16];
+ const TEMPO={explore:64,battle:96,boss:128,title:68};
+ const hz=(s,o=0)=>ROOT[region]*Math.pow(2,(s+12*o)/12);
+ function init(){
+  if(ctx)return;ctx=SFX.ctx();bus=ctx.createGain();bus.gain.value=.0001;bus.connect(SFX.out());
+  trackGain=ctx.createGain();trackGain.gain.value=.0001;trackGain.connect(SFX.out());
+  nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }
+ function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);}
+ function noise(t,d,p,type,f,q=1){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=nb;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,.004,p,d);s.connect(fl).connect(g).connect(bus);s.start(t);s.stop(t+d+.05);}
+ function pad(t,f,d,v=.045){
+  const fl=ctx.createBiquadFilter(),g=ctx.createGain();fl.type='lowpass';fl.frequency.value=520+tension*700;fl.Q.value=.6;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.35);g.gain.linearRampToValueAtTime(.0001,t+d);fl.connect(g).connect(bus);
+  for(const m of [1,1.006,.5]){const o=ctx.createOscillator();o.type=m===.5?'triangle':'sawtooth';o.frequency.value=f*m;o.connect(fl);o.start(t);o.stop(t+d+.1);}
+ }
+ function ney(t,f,d){
+  const o=ctx.createOscillator(),l=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain(),fl=ctx.createBiquadFilter();
+  o.type='triangle';o.frequency.setValueAtTime(f*.97,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);
+  l.frequency.value=5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.014,t+d*.6);l.connect(lg).connect(o.frequency);
+  fl.type='lowpass';fl.frequency.value=2400;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.06,t+.1);g.gain.setValueAtTime(.06,t+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(fl).connect(g).connect(bus);o.start(t);l.start(t);o.stop(t+d+.05);l.stop(t+d+.05);
+  noise(t,Math.min(.25,d*.5),.01,'bandpass',f*2.2,3);
+ }
+ function pluck(t,f,v=.05){const o=ctx.createOscillator(),g=ctx.createGain(),fl=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(3000,t);fl.frequency.exponentialRampToValueAtTime(300,t+.25);env(g,t,.003,v,.3);o.connect(fl).connect(g).connect(bus);o.start(t);o.stop(t+.4);}
+ function dum(t,v=1){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.25);env(g,t,.004,.42*v,.32);o.connect(g).connect(bus);o.start(t);o.stop(t+.4);noise(t,.07,.09*v,'lowpass',380);}
+ function tek(t,v=1){noise(t,.05,.06*v,'highpass',2400,1.2);}
+ function bell(t,v=1){[1,2.76,5.4].forEach((m,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=ROOT[region]*.5*m;env(g,t,.01,.12*v/(i+1),2.6-i*.6);o.connect(g).connect(bus);o.start(t);o.stop(t+3);});}
+ function melody(){const out=[];let d=Math.floor(Math.random()*4)+2;for(let i=0;i<6;i++){d=Math.max(0,Math.min(HICAZ.length-1,d+(Math.random()<.5?-1:1)*(Math.random()<.7?1:2)));out.push(HICAZ[d]);}return out;}
+ function tick(){
+  if(!ctx||!mode)return;
+  const sp=60/(TEMPO[mode]+(mode==='battle'?tension*10:0))/4;
+  while(next<ctx.currentTime+.18){
+   const t=next,s=step%16,bar=Math.floor(step/16);
+   if(mode==='explore'||mode==='title'){
+    if(s===0&&bar%2===0){pad(t,hz(0,-1),sp*32);pad(t,hz(7,-1),sp*32,.03);if(mode==='title'||bar%4===0)bell(t,.5);}
+    if(s%4===0&&bar%2===1&&Math.random()<.7){if(!phrase.length)phrase=melody();const n=phrase.shift();ney(t,hz(n,1),sp*(Math.random()<.4?8:4));}
+    if(s===8&&bar%2===0)pluck(t,hz(0),.03);
+   }else{
+    if(s===0){pad(t,hz(bar%4===2?5:0,-1),sp*16,.04+tension*.02);}
+    const P=mode==='boss'?[1,0,0,1,0,0,1,0,1,0,1,0,0,1,0,1]:[1,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0];
+    if(s===0||s===8||(mode==='boss'&&s===10))dum(t,s===0?1:.75);
+    else if(P[s])tek(t,mode==='boss'?1:.8);
+    if(tension&&s%2===1)tek(t,.35);
+    if(s%4===0)pluck(t,hz([0,0,7,5][s/4]+(bar%4===3?1:0),0),.035);
+    if(bar%2===1&&s%4===2&&Math.random()<.5){if(!phrase.length)phrase=melody();ney(t,hz(phrase.shift(),1),sp*3);}
+    if(mode==='boss'&&s===0&&bar%4===0)bell(t,1);
+   }
+   next+=sp;step++;
+  }
+ }
+ async function load(name){
+  if(buffers[name]||loading[name]||!window.KG_MUSIC?.[name])return buffers[name];
+  loading[name]=true;
+  try{const bin=atob(KG_MUSIC[name]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);buffers[name]=await ctx.decodeAudioData(u.buffer);}catch{buffers[name]=null;}
+  apply();return buffers[name];
+ }
+ function stopTrack(){if(cur){const c=cur;trackGain.gain.setTargetAtTime(.0001,ctx.currentTime,.5);setTimeout(()=>{try{c.stop();}catch{}},2500);cur=null;curName='';}}
+ function apply(){
+  if(!ctx)return;const now=ctx.currentTime;
+  const fileName=want.mode==='title'||want.mode==='boss'?want.mode:'';
+  if(fileName&&window.KG_MUSIC?.[fileName]){
+   if(!buffers[fileName]){load(fileName);}
+   else if(curName!==fileName){stopTrack();const src=ctx.createBufferSource();src.buffer=buffers[fileName];src.loop=true;src.connect(trackGain);src.start();cur=src;curName=fileName;trackGain.gain.cancelScheduledValues(now);trackGain.gain.setTargetAtTime(.8,now,.8);}
+   bus.gain.setTargetAtTime(.0001,now,.5);mode='';return;
+  }
+  stopTrack();
+  if(want.mode!==mode||want.region!==region){mode=want.mode;region=want.region;phrase=[];step=0;next=now+.1;}
+  tension=want.tension;
+  bus.gain.setTargetAtTime(mode?1.1:.0001,now,.6);
+ }
+ function set(m,r,te){
+  want={mode:m,region:r,tension:te?1:0};
+  if(!m){if(ctx){bus.gain.setTargetAtTime(.0001,ctx.currentTime,.4);stopTrack();mode='';}return;}
+  init();apply();
+  if(!timer)timer=setInterval(tick,50);
+ }
+ return {set,state:()=>({mode,curName,decoded:Object.keys(buffers).filter(k=>buffers[k])})};
+})();
+function musicState(){
+ if(!cfg.sound||!cfg.music)return MUSIC.set('',0,0);
+ if(menu==='title')return MUSIC.set('title',3,0);
+ const r=Math.min(s.step||0,3);
+ if(s.screen==='battle'||s.screen==='loss'&&s.enemies){const boss=s.map&&node(s).type==='boss';const heavy=(s.enemies||[]).some(e=>e.hp&&e.intent?.big&&!e.intent.cancel);return MUSIC.set(boss?'boss':'battle',r,heavy);}
+ if(s.screen==='roster')return MUSIC.set('explore',0,0);
+ return MUSIC.set('explore',r,0);
+}
+
 function bonuses(){
  const {edge,ward,hex}=s.bonus;
  const r=(s.relics||[]).map(k=>RELICS[k][0]);
@@ -273,12 +365,12 @@ function toast(){
  el.dataset.msg=f.msg;el.textContent=f.msg;el.className='show '+(f.type||'');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200);
 }
-function render(){const real=s;if(vs)s=vs;try{renderInner();}finally{s=real;}}
+function render(){const real=s;if(vs)s=vs;try{renderInner();}finally{s=real;}try{musicState();}catch{}}
 function renderInner(){
  if(menu==='title'){renderTitle();return;}
  $('#title').innerHTML='';$('#title').dataset.h='';
  const open=[...document.querySelectorAll('#panel details')].map(x=>x.open);
- document.body.dataset.screen=s.screen;SFX.ambient(cfg.sound,Math.min(s.step||0,3));
+ document.body.dataset.screen=s.screen;SFX.ambient(cfg.sound&&!cfg.music,Math.min(s.step||0,3));
  $('#top').innerHTML=topBar();
  $('#plates').innerHTML=plates();
  $('#panel').innerHTML=panel();
@@ -296,16 +388,16 @@ function handle(cmd,id,button){
    cfg[id]=!cfg[id];saveCfg();
    if(id==='fast'){fast=cfg.fast;Scene3D.setSpeed(fast?2.6:1);}
    if(id==='calm'){Scene3D.setCalm(cfg.calm);document.body.classList.toggle('calm',cfg.calm);}
-   if(id==='sound'){SFX.ambient(cfg.sound,menu==='title'?3:Math.min(s.step||0,3));}
+   if(id==='sound'||id==='music'){SFX.ambient(cfg.sound&&!cfg.music,menu==='title'?3:Math.min(s.step||0,3));}
    tone('click');render();return;
   }
   case 'menu':menu='title';titleView='main';intro=false;tone('click');clearSelection();render();return;
   case 'view':titleView=id;tone('click');render();return;
-  case 'continue':menu='game';tone('click');render();SFX.ambient(cfg.sound,Math.min(s.step||0,3));return;
+  case 'continue':menu='game';tone('click');render();SFX.ambient(cfg.sound&&!cfg.music,Math.min(s.step||0,3));return;
   case 'new':
    oldRunNote=false;
    if(hasRun()&&id!=='yes'){titleView='confirm';tone('click');render();return;}
-   s=fresh();clearSelection();showHint=false;menu='game';titleView='main';tone('click');SFX.ambient(cfg.sound,0);break;
+   s=fresh();clearSelection();showHint=false;menu='game';titleView='main';tone('click');SFX.ambient(cfg.sound&&!cfg.music,0);break;
   case 'home':s=fresh();clearSelection();menu='title';titleView='main';intro=false;break;
   case 'pick':s.pick=s.pick.includes(id)?s.pick.filter(x=>x!==id):s.pick.length<4?[...s.pick,id]:s.pick;break;
   case 'recommended':s.pick=[...RECOMMENDED];break;
@@ -388,7 +480,7 @@ function renderTitle(){
   inner='<p class="ask">Devam eden sefer silinecek.<br><small>'+runLabel()+'</small></p>'+btn('<b>Evet, yeni sefer</b>','new/yes','class="primary big"')+btn('Vazgeç','view/main','class="big"');
  }else if(titleView==='settings'){
   const tg=(k,label,sub)=>btn('<span><b>'+label+'</b><small>'+sub+'</small></span><i class="sw'+(cfg[k]?' on':'')+'"></i>','toggle/'+k,'class="toggle" role="switch" aria-checked="'+!!cfg[k]+'"');
-  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
+  inner='<h3>Ayarlar</h3>'+tg('sound','Ses','Efektler, çan ve ortam sesi')+tg('music','Müzik','Ney, bağlama ve davullu tema (Ses açıkken)')+tg('fast','Hızlı animasyon','Düşman turu yaklaşık 2,5 kat hızlı, yavaşlama yok')+tg('calm','Hareketi azalt','Kamera salınımı, sarsıntı ve parçacıklar kapalı')+
    btn('<span><b>İpuçlarını yeniden göster</b><small>İlk savaş ipucu tekrar çıkar</small></span>','toggle/hint','class="toggle"')+'<p class="tiny">Görüntü kalitesi: '+['düşük','orta','yüksek'][Scene3D.quality()]+' (otomatik)</p>'+btn('Geri','view/main','class="big"');
  }else if(titleView==='help'){
   inner='<h3>Nasıl oynanır</h3><ol class="how"><li><b>Kadro:</b> dört kahraman seç. Ön saf yakın dövüşe girer, arka saf menzilli ve destekle oynar.</li><li><b>Niyeti oku:</b> düşmanın üstündeki kart hedefi ve hasarı söyler. Kırmızı iz ağır saldırının kime geleceğini gösterir.</li><li><b>Hamle:</b> kahraman → yetenek → hedef → önizlemeyi oku → Onayla. Her kahraman turda bir kez oynar.</li><li><b>Kombolar:</b> Islat → Dondur → Kır ağır saldırıyı keser. İşaret → Lanet anlık tik verir. Yosun Dikişi → Yemin Duvarı kalkanı büyütür.</li><li><b>Sefer:</b> iki savaş, yol ayrımı, Kırık Kule ve Kor Çanı. Her zaferden sonra bir ödül seç.</li></ol>'+btn('Geri','view/main','class="big"');
@@ -396,7 +488,7 @@ function renderTitle(){
  const html='<div class="logo'+(intro?' intro':'')+'"><h1>Kül Geçidi</h1><p>Dört kahraman. Kül ormanının ardında Kor Çanı.</p></div><div class="menu'+(intro?' intro':'')+'">'+inner +'</div><p class="skip'+(intro?'':' gone')+'">Geçmek için dokun</p>';
  if($('#title').dataset.h!==html){$('#title').innerHTML=html;$('#title').dataset.h=html;}
  Scene3D.sync({title:true,region:3,heroes:[],foes:[{id:'bell',row:'f',hp:1,heavy:gongOn}]});
- SFX.ambient(cfg.sound,3);
+ SFX.ambient(cfg.sound&&!cfg.music,3);
 }
 setInterval(()=>{
  if(menu!=='title'||document.hidden)return;
