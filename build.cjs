@@ -3,10 +3,10 @@ const fs=require('fs'),path=require('path');
 const src=f=>fs.readFileSync(path.join(__dirname,'src',f),'utf8');
 // Kaynak: src/ · Çıktı: index.html (GitHub Pages bunu yayınlar). Çalıştırma: node build.cjs
 const safe=x=>x.replace(/<\/script/gi,'<\\/script');
-// src/music/*.mp3 varsa (64 kbps mono'ya sıkıştırılmış) base64 olarak gömülür; yoksa oyun kod müziğiyle çalışır.
+// src/music/*.mp3 varsa (56 kbps mono'ya sıkıştırılmış) base64 olarak gömülür; yoksa oyun kod müziğiyle çalışır.
 function musicScript(){
  const dir=path.join(__dirname,'src','music'),out={};
- for(const [k,f] of [['title','acilis.mp3'],['boss','boss.mp3']]){const p=path.join(dir,f);if(fs.existsSync(p))out[k]=fs.readFileSync(p).toString('base64');}
+ for(const [k,f] of [['title','acilis.mp3'],['boss','boss.mp3'],['explore','kesif.mp3'],['battle','savas.mp3'],['elite','elit.mp3']]){const p=path.join(dir,f);if(fs.existsSync(p))out[k]=fs.readFileSync(p).toString('base64');}
  return Object.keys(out).length?'<script id="music">window.KG_MUSIC='+JSON.stringify(out)+';</script>\n':'';
 }
 const b64=f=>fs.readFileSync(path.join(__dirname,'ikon',f)).toString('base64');

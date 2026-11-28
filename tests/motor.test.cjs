@@ -171,6 +171,6 @@ console.log('Oynatma katmanı: motor sonuçları birebir aynı, '+ev.length+' ol
 for(const id of ['rules','three','scene','ui'])assert(html.includes('<script id="'+id+'">'),id);
 assert(html.includes('rel="apple-touch-icon"')&&html.includes('rel="icon"'));
 assert(!/<script[^>]+src=|<link[^>]+stylesheet|https?:\/\/(?!github\.com\/mrdoob)[^"' ]+\.(js|css|png|woff)/.test(html),'dış bağımlılık yok');
-assert(html.length<3*1024*1024,'tek dosya 3 MB altında');
+assert(html.length<4*1024*1024,'tek dosya 4 MB altında');
 for(const t of ['Devam et','Yeni sefer','Ayarlar','Nasıl oynanır','Hareketi azalt','Hızlı animasyon','ÖLÜMCÜL'])assert(ui.includes(t),t);
 console.log('Tek dosya: '+(html.length/1024).toFixed(0)+' KB, dış bağlantı yok, menü ve ayar metinleri mevcut.');
