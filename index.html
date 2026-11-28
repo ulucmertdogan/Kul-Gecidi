@@ -331,10 +331,12 @@ function buildMap(s){
   if(R.fixed)return R.fixed.map(n=>({...n,r:R.r}));
   let types=shuffle(s,R.pool).slice(0,R.n);
   if(ri===1&&!types.includes('fight'))types[0]='fight';
+  // Aynı sıradaki düğümler aynı düşman grubunu ya da aynı olayı taşımaz (seçim gerçek bir seçim olsun).
+  const used=new Set(),fresh=(list,key)=>{const f=list.filter(x=>!used.has(key(x)));const x=pickOne(s,f.length?f:list);used.add(key(x));return x;};
   return types.map(type=>{
    const n={type,r:R.r};
-   if(type==='fight'||type==='elite'){const g=GROUPS[R.r][type]||GROUPS[R.r].fight;n.foes=[...pickOne(s,g)];}
-   if(type==='event')n.event=pickOne(s,EVENTS).id;
+   if(type==='fight'||type==='elite'){const g=GROUPS[R.r][type]||GROUPS[R.r].fight;n.foes=[...fresh(g,x=>x.join('+'))];}
+   if(type==='event')n.event=fresh(EVENTS,x=>x.id).id;
    return n;
   });
  });

@@ -126,7 +126,8 @@ if(!QUIET)for(const r of SURVEY)console.log(r.ids.join('/')+': '+r.wins+'/'+SEED
 {const s=newRun(RECOMMENDED,42),t=newRun(RECOMMENDED,42);assert.deepEqual(s.map,t.map);assert.equal(s.map.length,11);
  for(let r=0;r+1<s.map.length;r++){s.map[r].forEach(n=>assert(n.links.length>0));s.map[r+1].forEach((n,b)=>assert(s.map[r].some(p=>p.links.includes(b))));}
  assert.equal(s.map[0][0].name,'Taş Eşik');assert.deepEqual(s.map[0][0].foes,['stone','moth']);assert.equal(s.map[10][0].type,'boss');
- cases.push('Harita: 11 sıra, aynı seed aynı harita, her düğüme yol var, ilk savaş Taş Eşik, son Kor Çanı.');}
+ for(let sd=1;sd<=300;sd++){const m=newRun(RECOMMENDED,sd).map;for(const row of m){const f=row.filter(n=>n.foes&&!n.name).map(n=>n.type+':'+n.foes.join('+')),e=row.filter(n=>n.event).map(n=>n.event);assert.equal(new Set(f).size,f.length,'aynı sırada aynı düşman grubu, seed '+sd);assert.equal(new Set(e).size,e.length,'aynı sırada aynı olay, seed '+sd);}}
+ cases.push('Harita: 11 sıra, aynı seed aynı harita, her düğüme yol var, ilk savaş Taş Eşik, son Kor Çanı; aynı sırada düşman grubu ve olay tekrarlanmaz.');}
 // Rogue: zehir ve Gölge Avı
 {let s=newRun(['Rogue','Hunter','Warrior','Paladin'],5);
  perform(s,'Rogue',0,'stone');assert.equal(find(s,'stone').hp,36);assert.deepEqual(find(s,'stone').st.poison,{left:3,power:3});
